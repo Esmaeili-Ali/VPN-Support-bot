@@ -1,4 +1,6 @@
 import { Bot, GrammyError, HttpError } from 'grammy';
+import { createMenu } from '../handlers/menu.js';
+import { registerUser, setPendingStep } from '../repositories/users.js';
 
 // Never log these error objects whole: HttpError wraps a request URL that contains
 // the bot token, and GrammyError carries the message payload.
@@ -16,8 +18,22 @@ export function logError(error, details = {}) {
   console.error(JSON.stringify({ level: 'error', ...details, ...describeError(error) }));
 }
 
-export function createBot(token) {
+export function createBot(token, db) {
   const bot = new Bot(token);
   bot.catch(({ error, ctx }) => logError(error, { updateId: ctx.update.update_id }));
+
+  bot.chatType('private').on(['message', 'callback_query:data'], async (ctx, next) => {
+    ctx.user = registerUser(db, ctx.from);
+    if (ctx.user.banned) {
+      const text = 'شما مسدود شده‌اید! با ادمین‌ها تماس بگیرید.';
+      if (ctx.callbackQuery) await ctx.answerCallbackQuery({ text, show_alert: true });
+      else await ctx.reply(text);
+      return;
+    }
+    // A pending step only covers the very next action. Handlers still see it in ctx.user.
+    if (ctx.user.pending_step) setPendingStep(db, ctx.from.id, null);
+    await next();
+  }, createMenu(db));
+
   return bot;
 }

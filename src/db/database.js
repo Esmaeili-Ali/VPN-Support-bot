@@ -25,6 +25,16 @@ const migrations = [
 
   CREATE INDEX sold_urls_user_id ON sold_urls (user_id);
   `,
+  `
+  ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin', 'owner'));
+  ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0 CHECK (banned IN (0, 1));
+  ALTER TABLE users ADD COLUMN pending_step TEXT; -- what the user's next message is for, if anything
+
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL -- JSON
+  ) STRICT;
+  `,
 ];
 
 export function openDatabase(path) {

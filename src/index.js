@@ -1,10 +1,12 @@
 import { createBot, logError } from './bot/bot.js';
 import { loadConfig } from './config/env.js';
 import { openDatabase } from './db/database.js';
+import { makeOwner } from './repositories/users.js';
 
-const { botToken } = loadConfig();
-openDatabase('data/bot.db');
-const bot = createBot(botToken);
+const { botToken, ownerId } = loadConfig();
+const db = openDatabase('data/bot.db');
+makeOwner(db, ownerId);
+const bot = createBot(botToken, db);
 
 // Uncaught, a failed stop() would print the request URL, which contains the bot token.
 // Exit explicitly: grammY keeps retrying its first connection even after stop().

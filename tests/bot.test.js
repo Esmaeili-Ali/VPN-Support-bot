@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BotError, GrammyError, HttpError } from 'grammy';
 import { createBot, describeError } from '../src/bot/bot.js';
+import { openDatabase } from '../src/db/database.js';
 
 const TOKEN = '123456:TEST-token';
 
@@ -25,7 +26,7 @@ test('Telegram errors are logged without the message payload', () => {
 
 test('a failing handler is logged instead of stopping the bot', async (t) => {
   const log = t.mock.method(console, 'error', () => {});
-  const bot = createBot(TOKEN);
+  const bot = createBot(TOKEN, openDatabase(':memory:'));
   await bot.errorHandler(new BotError(new Error('boom'), { update: { update_id: 7 } }));
   const entry = JSON.parse(log.mock.calls[0].arguments[0]);
   assert.equal(entry.updateId, 7);

@@ -67,6 +67,39 @@ const migrations = [
     (1, '10GB', 180000), (1, '20GB', 320000), (1, '30GB', 530000),
     (1, '50GB', 790000), (1, '100GB', 1300000), (1, '200GB', 2400000);
   `,
+  `
+  -- Service, plan, price and card are copies of what the customer was shown.
+  CREATE TABLE orders (
+    id INTEGER PRIMARY KEY,
+    tracking_number TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES users (telegram_id),
+    plan_id INTEGER REFERENCES plans (id) ON DELETE SET NULL,
+    service TEXT NOT NULL,
+    plan TEXT NOT NULL,
+    price INTEGER NOT NULL CHECK (price > 0), -- toman
+    card_number TEXT NOT NULL,
+    card_holder TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'AWAITING_RECEIPT' CHECK (status IN (
+      'AWAITING_RECEIPT', 'REPLACED', 'EXPIRED', 'RECEIPT_SUBMITTED', 'REJECTED',
+      'APPROVED_PENDING_DELIVERY', 'APPROVED_OUT_OF_STOCK', 'COMPLETED'
+    )),
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  ) STRICT;
+
+  CREATE UNIQUE INDEX one_unpaid_order_per_user ON orders (user_id) WHERE status = 'AWAITING_RECEIPT';
+  CREATE INDEX unpaid_orders_expires_at ON orders (expires_at) WHERE status = 'AWAITING_RECEIPT';
+
+  CREATE TABLE audit_log (
+    id INTEGER PRIMARY KEY,
+    actor_id INTEGER NOT NULL REFERENCES users (telegram_id),
+    action TEXT NOT NULL,
+    target TEXT NOT NULL,
+    old_value TEXT,
+    new_value TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  ) STRICT;
+  `,
 ];
 
 export function openDatabase(path) {
@@ -80,4 +113,16 @@ export function openDatabase(path) {
     db.exec(`BEGIN IMMEDIATE; ${migrations[i]} PRAGMA user_version = ${i + 1}; COMMIT;`);
   }
   return db;
+}
+
+export function transaction(db, work) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }

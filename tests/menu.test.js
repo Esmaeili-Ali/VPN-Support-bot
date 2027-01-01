@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { CUSTOMER, labels, OWNER, setup } from './helpers.js';
 
 const CUSTOMER_LABELS = ['خرید سرویس', 'آموزش اتصال', 'پشتیبانی', 'حساب کاربری', 'دعوت از دوستان'];
-const SOON = 'این بخش به‌زودی فعال می‌شود.';
 
 test('/start registers the customer once and shows both menus', async () => {
   const { db, command } = setup();
@@ -22,18 +21,6 @@ test('only the buy glass button is blue', async () => {
   const [, welcome] = await command(CUSTOMER, '/start');
   const styled = welcome.reply_markup.inline_keyboard.flat().filter((button) => button.style);
   assert.deepEqual(styled, [{ text: 'خرید سرویس', style: 'primary', callback_data: 'menu:buy' }]);
-});
-
-test('unfinished sections answer from both menus', async () => {
-  const { message, press } = setup();
-  for (const text of CUSTOMER_LABELS.slice(1, 2)) {
-    assert.equal((await message(CUSTOMER, { text }))[0].text, SOON);
-  }
-  for (const id of ['tutorial']) {
-    const [answer] = await press(CUSTOMER, `menu:${id}`);
-    assert.equal(answer.method, 'answerCallbackQuery');
-    assert.equal(answer.text, SOON);
-  }
 });
 
 test('the owner changes the welcome text and customers see it with its formatting', async () => {

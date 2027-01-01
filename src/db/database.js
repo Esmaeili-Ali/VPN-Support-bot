@@ -180,6 +180,22 @@ const migrations = [
 
   CREATE INDEX ticket_copies_ticket_id ON ticket_copies (ticket_id);
   `,
+  `
+  CREATE TABLE apps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    device TEXT NOT NULL CHECK (device IN ('android', 'ios', 'windows')),
+    name TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    visible INTEGER NOT NULL DEFAULT 0 CHECK (visible IN (0, 1)),
+    download_url TEXT,
+    install TEXT, -- these four are JSON: { text, entities }
+    import_steps TEXT,
+    ping TEXT,
+    connect TEXT,
+    video TEXT, -- Telegram file_id
+    UNIQUE (device, name)
+  ) STRICT;
+  `,
 ];
 
 export function openDatabase(path) {

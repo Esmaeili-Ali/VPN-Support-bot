@@ -1,7 +1,7 @@
 import { Composer, InlineKeyboard, Keyboard } from 'grammy';
 import { getSetting, saveSetting } from '../repositories/settings.js';
 import { setPendingStep } from '../repositories/users.js';
-import { alert, send } from '../utils/telegram.js';
+import { send } from '../utils/telegram.js';
 
 const DEFAULT_WELCOME = {
   text: 'سلام! به لوتوس وی‌پی‌ان خوش آمدید 🌸\nبرای شروع، یکی از گزینه‌های زیر را انتخاب کنید.',
@@ -44,14 +44,6 @@ export function createMenu(db) {
 
   menu.command('start', sendMenu);
   menu.command('cancel', (ctx) => ctx.reply(ctx.user.pending_step ? 'لغو شد.' : 'کاری برای لغو کردن نیست.'));
-
-  for (const button of [buttons.tutorial]) {
-    onButton(menu, button, async (ctx) => {
-      const text = 'این بخش به‌زودی فعال می‌شود.';
-      if (ctx.callbackQuery) await alert(ctx, text);
-      else await ctx.reply(text);
-    });
-  }
 
   const owner = menu.filter((ctx) => ctx.user.role === 'owner');
 

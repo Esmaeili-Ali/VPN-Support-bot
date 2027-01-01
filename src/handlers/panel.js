@@ -23,20 +23,13 @@ import { countTickets } from '../repositories/tickets.js';
 import { countPendingPromotions, setPendingStep } from '../repositories/users.js';
 import { formatCardNumber, parseCardNumber } from '../utils/card.js';
 import { formatPrice, parsePrice } from '../utils/money.js';
-import { alert, edit, RLM, send } from '../utils/telegram.js';
+import { alert, edit, isUrl, parseName, RLM, send } from '../utils/telegram.js';
 import { buttons, onButton } from './menu.js';
 
 const GONE = 'این مورد دیگر وجود ندارد.';
 const BAD_NAME = 'نام باید یک خط و حداکثر 40 حرف باشد. دوباره بفرستید.';
 const NAME_TAKEN = 'این نام قبلا ثبت شده است. نام دیگری بفرستید.';
 const BAD_PRICE = 'قیمت باید یک عدد به تومان باشد، مثل 180000. دوباره بفرستید.';
-
-function parseName(text) {
-  const name = text.trim();
-  return /^.{1,40}$/.test(name) ? name : null;
-}
-
-const isUrl = (line) => /^https?:\/\/\S+$/i.test(line) && URL.canParse(line);
 
 export function createPanel(db) {
   const panel = new Composer();
@@ -51,6 +44,8 @@ export function createPanel(db) {
       .text(`پشتیبانی (${countTickets(db, 'waiting')} منتظر)`, 'support:desk')
       .row()
       .text('سرویس‌ها و پلن‌ها', 'admin:services')
+      .row()
+      .text('آموزش‌ها', 'apps:devices')
       .row()
       .text('کارت بانکی', 'admin:card');
     if (ctx.user.role === 'owner') {

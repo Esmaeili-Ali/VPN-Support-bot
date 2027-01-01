@@ -1,9 +1,7 @@
 import { InlineKeyboard } from 'grammy';
 import { logError } from '../bot/bot.js';
 import { countQualifiedReferrals, findUser, listInviters, listOwners, proposeLevel } from '../repositories/users.js';
-
-export const userLabel = (user) =>
-  `${user.first_name ?? user.telegram_id}${user.username ? ` (@${user.username})` : ''}`;
+import { userLabel } from '../utils/telegram.js';
 
 export const reachedLevel = (levels, invites) => levels.filter((level) => invites >= level.invites).length;
 

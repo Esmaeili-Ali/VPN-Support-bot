@@ -19,6 +19,7 @@ import {
 } from '../repositories/catalog.js';
 import { countWaitingReceipts } from '../repositories/orders.js';
 import { getSetting, saveSetting } from '../repositories/settings.js';
+import { countTickets } from '../repositories/tickets.js';
 import { countPendingPromotions, setPendingStep } from '../repositories/users.js';
 import { formatCardNumber, parseCardNumber } from '../utils/card.js';
 import { formatPrice, parsePrice } from '../utils/money.js';
@@ -46,6 +47,8 @@ export function createPanel(db) {
   function panelScreen(ctx) {
     const keyboard = new InlineKeyboard()
       .text(`رسیدهای در انتظار (${countWaitingReceipts(db)})`, 'review:list')
+      .row()
+      .text(`پشتیبانی (${countTickets(db, 'waiting')} منتظر)`, 'support:desk')
       .row()
       .text('سرویس‌ها و پلن‌ها', 'admin:services')
       .row()

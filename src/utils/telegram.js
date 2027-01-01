@@ -1,6 +1,9 @@
 // Put before labels that may start with a Latin name, so they still read right-to-left.
 export const RLM = '\u200F';
 
+export const userLabel = (user) =>
+  `${user.first_name ?? user.telegram_id}${user.username ? ` (@${user.username})` : ''}`;
+
 // A button pressed while the bot was off is too old to answer, but its action must still run.
 export const answer = (ctx, options) =>
   ctx.answerCallbackQuery(options).catch((error) => {

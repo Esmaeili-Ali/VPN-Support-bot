@@ -44,6 +44,7 @@ export function createPanel(db) {
       .text(`پشتیبانی (${countTickets(db, 'waiting')} منتظر)`, 'support:desk')
       .row()
       .text('سرویس‌ها و پلن‌ها', 'admin:services')
+      .text('مشتریان', 'customer:find')
       .row()
       .text('آموزش‌ها', 'apps:devices')
       .text('پیام همگانی', 'broadcast:new')

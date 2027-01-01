@@ -1,6 +1,7 @@
 import { Composer, InlineKeyboard } from 'grammy';
 import { getLastPurchase } from '../repositories/orders.js';
 import { countQualifiedReferrals } from '../repositories/users.js';
+import { discountFor } from '../services/discounts.js';
 import { formatPrice } from '../utils/money.js';
 import { answer, codeEntity } from '../utils/telegram.js';
 import { iranTime } from '../utils/time.js';
@@ -15,9 +16,11 @@ export function createAccount(db, salesmanLevels) {
     const link = referralLink(ctx);
     const codes = [link];
     const { salesman_level: level } = ctx.user;
+    const discount = discountFor(ctx.user, { salesman_discount: 1 }, salesmanLevels);
     let text =
       `حساب کاربری شما\n\nآیدی تلگرام: ${ctx.from.id}\n` +
-      (level ? `سطح فروشنده: ${level}\nتخفیف شما: ${salesmanLevels[level - 1].discount}%\n` : '') +
+      (level ? `سطح فروشنده: ${level}\n` : '') +
+      (discount ? `تخفیف شما: ${discount}%\n` : '') +
       `دعوت‌های موفق: ${countQualifiedReferrals(db, ctx.from.id)}\n\nلینک دعوت:\n${link}\n\n`;
 
     const purchase = getLastPurchase(db, ctx.from.id);

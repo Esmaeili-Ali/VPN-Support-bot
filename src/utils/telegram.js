@@ -24,9 +24,9 @@ export async function send(ctx, text, keyboard) {
 }
 
 // Replaces the message whose glass button was pressed.
-export async function edit(ctx, text, keyboard) {
+export async function edit(ctx, text, keyboard, entities) {
   await answer(ctx);
-  await ctx.editMessageText(text, { reply_markup: keyboard }).catch((error) => {
+  await ctx.editMessageText(text, { reply_markup: keyboard, entities }).catch((error) => {
     // Pressing the same button twice gives the same screen, which Telegram reports as an error.
     if (!error.description?.includes('message is not modified')) throw error;
   });

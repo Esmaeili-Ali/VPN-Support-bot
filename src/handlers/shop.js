@@ -2,6 +2,7 @@ import { Composer, InlineKeyboard } from 'grammy';
 import { getPlan, getService, listPlans, listServices } from '../repositories/catalog.js';
 import { createOrder } from '../repositories/orders.js';
 import { getSetting } from '../repositories/settings.js';
+import { discountFor } from '../services/discounts.js';
 import { formatCardNumber } from '../utils/card.js';
 import { discountedPrice, formatPrice } from '../utils/money.js';
 import { alert, edit, RLM, send } from '../utils/telegram.js';
@@ -30,8 +31,6 @@ ${formatCardNumber(order.card_number)}
 
 export function createShop(db, salesmanLevels) {
   const shop = new Composer();
-  const discountFor = (ctx, plan) =>
-    plan.salesman_discount && ctx.user.salesman_level ? salesmanLevels[ctx.user.salesman_level - 1].discount : 0;
 
   function servicesScreen() {
     const keyboard = new InlineKeyboard();
@@ -50,7 +49,7 @@ export function createShop(db, salesmanLevels) {
 
     const keyboard = new InlineKeyboard();
     for (const plan of listPlans(db, service.id)) {
-      const price = discountedPrice(plan.price, discountFor(ctx, plan));
+      const price = discountedPrice(plan.price, discountFor(ctx.user, plan, salesmanLevels));
       addItem(keyboard, `${plan.name} | ${formatPrice(price)}`, plan.in_stock, `plan:${plan.id}`);
     }
     await edit(ctx, `پلن‌های ${service.name}:`, keyboard.text('بازگشت', 'services'));
@@ -62,7 +61,7 @@ export function createShop(db, salesmanLevels) {
     const card = getSetting(db, 'card');
     if (!card) return alert(ctx, 'فعلا پرداخت ممکن نیست. لطفا بعدا دوباره امتحان کنید.');
 
-    const order = createOrder(db, { userId: ctx.from.id, plan, discount: discountFor(ctx, plan), card });
+    const order = createOrder(db, { userId: ctx.from.id, plan, discount: discountFor(ctx.user, plan, salesmanLevels), card });
     if (order.status === 'RECEIPT_SUBMITTED') {
       return alert(ctx, `رسید سفارش ${order.tracking_number} در انتظار بررسی است. بعد از بررسی می‌توانید دوباره خرید کنید.`);
     }

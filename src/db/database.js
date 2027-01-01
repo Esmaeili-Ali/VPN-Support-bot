@@ -196,6 +196,23 @@ const migrations = [
     UNIQUE (device, name)
   ) STRICT;
   `,
+  `
+  CREATE TABLE broadcasts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    author_id INTEGER NOT NULL REFERENCES users (telegram_id),
+    message_id INTEGER NOT NULL, -- the original, in the author's chat with the bot
+    buttons TEXT NOT NULL DEFAULT '[]', -- JSON: [{ text, url }]
+    status TEXT NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'SENDING', 'DONE', 'CANCELLED', 'FAILED')),
+    total INTEGER NOT NULL DEFAULT 0,
+    last_user_id INTEGER NOT NULL DEFAULT 0, -- everyone up to this ID is done
+    sent INTEGER NOT NULL DEFAULT 0,
+    blocked INTEGER NOT NULL DEFAULT 0,
+    failed INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    started_at TEXT,
+    finished_at TEXT
+  ) STRICT;
+  `,
 ];
 
 export function openDatabase(path) {

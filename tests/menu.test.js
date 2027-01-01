@@ -1,49 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createBot } from '../src/bot/bot.js';
-import { openDatabase } from '../src/db/database.js';
-import { makeOwner } from '../src/repositories/users.js';
+import { CUSTOMER, labels, OWNER, setup } from './helpers.js';
 
-const OWNER = 1;
-const CUSTOMER = 2;
-const EDIT_WELCOME = 'تغییر متن خوش آمدگویی';
 const CUSTOMER_LABELS = ['خرید سرویس', 'آموزش اتصال', 'پشتیبانی', 'حساب کاربری', 'دعوت از دوستان'];
 const SOON = 'این بخش به‌زودی فعال می‌شود.';
-
-function setup() {
-  const db = openDatabase(':memory:');
-  makeOwner(db, OWNER);
-  const bot = createBot('123456:TEST-token', db);
-  bot.botInfo = { id: 99, is_bot: true, first_name: 'Test', username: 'test_bot' };
-  const calls = [];
-  bot.api.config.use(async (_prev, method, payload) => {
-    calls.push({ method, ...JSON.parse(JSON.stringify(payload)) });
-    return { ok: true, result: true };
-  });
-
-  let id = 0;
-  // Sends one update and returns the API calls it caused.
-  async function send(update) {
-    calls.length = 0;
-    await bot.handleUpdate({ update_id: ++id, ...update });
-    return [...calls];
-  }
-  const person = (userId) => ({ id: userId, is_bot: false, first_name: `User ${userId}` });
-  const message = (userId, content, type = 'private') =>
-    send({ message: { message_id: id, date: 0, chat: { id: userId, type }, from: person(userId), ...content } });
-  const command = (userId, text) =>
-    message(userId, { text, entities: [{ type: 'bot_command', offset: 0, length: text.length }] });
-  const press = (userId, data) =>
-    send({
-      callback_query: {
-        id: '1', chat_instance: '1', data, from: person(userId),
-        message: { message_id: 1, date: 0, chat: { id: userId, type: 'private' } },
-      },
-    });
-  return { db, message, command, press };
-}
-
-const labels = (keyboard) => keyboard.flat().map((button) => button.text);
 
 test('/start registers the customer once and shows both menus', async () => {
   const { db, command } = setup();
@@ -66,10 +26,10 @@ test('only the buy glass button is blue', async () => {
 
 test('unfinished sections answer from both menus', async () => {
   const { message, press } = setup();
-  for (const text of CUSTOMER_LABELS) {
+  for (const text of CUSTOMER_LABELS.slice(1)) {
     assert.equal((await message(CUSTOMER, { text }))[0].text, SOON);
   }
-  for (const id of ['buy', 'tutorial', 'support', 'account', 'invite']) {
+  for (const id of ['tutorial', 'support', 'account', 'invite']) {
     const [answer] = await press(CUSTOMER, `menu:${id}`);
     assert.equal(answer.method, 'answerCallbackQuery');
     assert.equal(answer.text, SOON);
@@ -79,10 +39,10 @@ test('unfinished sections answer from both menus', async () => {
 test('the owner changes the welcome text and customers see it with its formatting', async () => {
   const { command, message, press } = setup();
   const [bottom, glass] = await command(OWNER, '/start');
-  assert.ok(labels(bottom.reply_markup.keyboard).includes(EDIT_WELCOME));
-  assert.ok(labels(glass.reply_markup.inline_keyboard).includes(EDIT_WELCOME));
+  assert.ok(labels(bottom.reply_markup.keyboard).includes('پنل مدیریت'));
+  assert.ok(labels(glass.reply_markup.inline_keyboard).includes('پنل مدیریت'));
 
-  await press(OWNER, 'menu:edit_welcome');
+  await press(OWNER, 'admin:welcome');
   const entities = [{ type: 'bold', offset: 0, length: 4 }];
   await message(OWNER, { text: 'سلام دوست من', entities });
 
@@ -98,16 +58,16 @@ test('cancel, a menu button or a photo never becomes the welcome text', async ()
   const { command, message, press } = setup();
   const original = (await command(CUSTOMER, '/start'))[1].text;
 
-  await message(OWNER, { text: EDIT_WELCOME });
+  await press(OWNER, 'admin:welcome');
   assert.equal((await command(OWNER, '/cancel'))[0].text, 'لغو شد.');
   await message(OWNER, { text: 'بعد از لغو' });
 
-  await message(OWNER, { text: EDIT_WELCOME });
+  await press(OWNER, 'admin:welcome');
   await press(OWNER, 'menu:buy');
   await message(OWNER, { text: 'بعد از دکمه' });
   assert.equal((await command(CUSTOMER, '/start'))[1].text, original);
 
-  await message(OWNER, { text: EDIT_WELCOME });
+  await press(OWNER, 'admin:welcome');
   await message(OWNER, { photo: [] });
   assert.equal((await command(CUSTOMER, '/start'))[1].text, original);
   await message(OWNER, { text: 'متن بعد از عکس' });
@@ -116,8 +76,7 @@ test('cancel, a menu button or a photo never becomes the welcome text', async ()
 
 test('a customer cannot change the welcome text', async () => {
   const { db, message, press } = setup();
-  await press(CUSTOMER, 'menu:edit_welcome');
-  await message(CUSTOMER, { text: EDIT_WELCOME });
+  await press(CUSTOMER, 'admin:welcome');
   await message(CUSTOMER, { text: 'هک شد' });
   assert.equal(db.prepare('SELECT count(*) AS n FROM settings').get().n, 0);
 });

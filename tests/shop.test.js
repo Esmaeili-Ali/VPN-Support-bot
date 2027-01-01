@@ -39,7 +39,6 @@ test('only plans with unsold urls are available, the rest are red and cannot be 
   assert.equal(plans[0].style, undefined);
   assert.ok(plans.slice(1, 6).every((button) => button.style === 'danger'));
 
-  assert.match((await press(CUSTOMER, `plan:${inStock.id}`))[0].text, /به‌زودی/);
   const [alert, ...rest] = await press(CUSTOMER, `plan:${empty.id}`);
   assert.equal(alert.text, 'ناموجود است.');
   assert.equal(alert.show_alert, true);

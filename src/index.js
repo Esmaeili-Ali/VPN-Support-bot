@@ -1,6 +1,7 @@
 import { createBot, logError } from './bot/bot.js';
 import { loadConfig } from './config/env.js';
 import { openDatabase } from './db/database.js';
+import { expireOrders } from './jobs/expire-orders.js';
 import { makeOwner } from './repositories/users.js';
 
 const { botToken, ownerId } = loadConfig();
@@ -16,6 +17,9 @@ const stop = () => bot.stop().catch((error) => {
 });
 process.once('SIGINT', stop);
 process.once('SIGTERM', stop);
+
+// The deadline is stored with the order, so nothing is missed while the bot is off.
+setInterval(() => expireOrders(db, bot.api).catch(logError), 30_000).unref();
 
 console.log('Connecting to Telegram...');
 await bot.start({ onStart: ({ username }) => console.log(`Bot @${username} is running`) });

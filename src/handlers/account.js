@@ -16,7 +16,7 @@ export function createAccount(db, salesmanLevels) {
     const link = referralLink(ctx);
     const codes = [link];
     const { salesman_level: level } = ctx.user;
-    const discount = discountFor(ctx.user, { salesman_discount: 1 }, salesmanLevels);
+    const discount = discountFor(ctx.user, { salesman_discount: 1 }, salesmanLevels).percent;
     let text =
       `حساب کاربری شما\n\nآیدی تلگرام: ${ctx.from.id}\n` +
       (level ? `سطح فروشنده: ${level}\n` : '') +

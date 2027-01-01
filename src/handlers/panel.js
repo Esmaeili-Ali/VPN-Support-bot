@@ -49,6 +49,7 @@ export function createPanel(db) {
       .text('آموزش‌ها', 'apps:devices')
       .text('پیام همگانی', 'broadcast:new')
       .row()
+      .text('تخفیف‌ها', 'offers:list')
       .text('کارت بانکی', 'admin:card');
     if (ctx.user.role === 'owner') {
       keyboard

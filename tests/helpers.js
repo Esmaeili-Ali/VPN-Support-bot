@@ -35,7 +35,7 @@ export function setup() {
       },
     });
   const command = (userId, text) =>
-    message(userId, { text, entities: [{ type: 'bot_command', offset: 0, length: text.length }] });
+    message(userId, { text, entities: [{ type: 'bot_command', offset: 0, length: text.split(' ')[0].length }] });
   const press = (userId, data) =>
     send({
       callback_query: {

@@ -10,6 +10,7 @@ import {
 } from '../repositories/orders.js';
 import { listStaff } from '../repositories/users.js';
 import { formatPrice } from '../utils/money.js';
+import { codeEntity } from '../utils/telegram.js';
 import { iranTime } from '../utils/time.js';
 
 const failed = (job, order) => (error) => logError(error, { job, order: order.tracking_number });
@@ -89,9 +90,7 @@ export async function deliverDueOrders(db, api) {
       `خرید شما تایید شد ✅\n\nشماره پیگیری: ${order.tracking_number}\nسرویس: ${order.service}\n` +
       `پلن: ${order.plan}\n\nلینک اشتراک شما (برای کپی، روی آن بزنید):\n${order.url}`;
     try {
-      // "code" makes the URL copy on tap and stops Telegram from opening it for a preview.
-      const entity = { type: 'code', offset: text.length - order.url.length, length: order.url.length };
-      await api.sendMessage(order.user_id, text, { entities: [entity] });
+      await api.sendMessage(order.user_id, text, { entities: [codeEntity(text, order.url)] });
       markDelivered(db, id);
     } catch (error) {
       failed('deliver', order)(error);

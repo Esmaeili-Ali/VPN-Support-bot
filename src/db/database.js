@@ -123,6 +123,13 @@ const migrations = [
     PRIMARY KEY (order_id, chat_id, message_id)
   ) STRICT, WITHOUT ROWID;
   `,
+  `
+  ALTER TABLE users ADD COLUMN referral_code TEXT; -- filled on the user's next message
+  ALTER TABLE users ADD COLUMN referred_by INTEGER REFERENCES users (telegram_id);
+
+  CREATE UNIQUE INDEX users_referral_code ON users (referral_code);
+  CREATE INDEX users_referred_by ON users (referred_by);
+  `,
 ];
 
 export function openDatabase(path) {

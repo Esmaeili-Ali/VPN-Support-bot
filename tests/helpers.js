@@ -21,7 +21,8 @@ export function setup() {
   let sentId = 1000;
   bot.api.config.use(async (_prev, method, payload) => {
     if (blocked.has(payload.chat_id)) return { ok: false, error_code: 403, description: 'Forbidden: bot was blocked' };
-    calls.push({ method, ...JSON.parse(JSON.stringify(payload)) });
+    const { document, ...rest } = payload; // a file cannot be turned into JSON
+    calls.push({ method, ...JSON.parse(JSON.stringify(rest)), ...(document && { document }) });
     return { ok: true, result: { message_id: ++sentId } };
   });
 

@@ -46,6 +46,7 @@ export function createPanel(db) {
       .text('سرویس‌ها و پلن‌ها', 'admin:services')
       .row()
       .text('آموزش‌ها', 'apps:devices')
+      .text('پیام همگانی', 'broadcast:new')
       .row()
       .text('کارت بانکی', 'admin:card');
     if (ctx.user.role === 'owner') {

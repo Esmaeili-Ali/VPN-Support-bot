@@ -1,6 +1,7 @@
 import { Bot, GrammyError, HttpError } from 'grammy';
 import { createAccount } from '../handlers/account.js';
 import { createApps } from '../handlers/apps.js';
+import { createBroadcasts } from '../handlers/broadcasts.js';
 import { createMenu } from '../handlers/menu.js';
 import { createPanel } from '../handlers/panel.js';
 import { createReceipts } from '../handlers/receipts.js';
@@ -43,8 +44,8 @@ export function createBot(token, db, salesmanLevels) {
     if (ctx.user.pending_step) setPendingStep(db, ctx.from.id, null);
     await next();
   }, createMenu(db), createSupportDesk(db), createAccount(db, salesmanLevels), createShop(db, salesmanLevels),
-  createTutorials(db), createPanel(db), createTeam(db, salesmanLevels), createApps(db), createSupportChat(db),
-  createReceipts(db));
+  createTutorials(db), createPanel(db), createTeam(db, salesmanLevels), createApps(db), createBroadcasts(db),
+  createSupportChat(db), createReceipts(db));
 
   return bot;
 }

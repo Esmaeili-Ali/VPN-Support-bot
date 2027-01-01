@@ -3,6 +3,7 @@ import { loadConfig } from './config/env.js';
 import { openDatabase } from './db/database.js';
 import { expireOrders } from './jobs/expire-orders.js';
 import { makeOwner } from './repositories/users.js';
+import { pauseBroadcasts, runBroadcasts } from './services/broadcasts.js';
 import { proposePromotions } from './services/promotions.js';
 import { announceMissedReceipts, deliverDueOrders } from './services/receipts.js';
 import { releaseIdle, remindStaff } from './services/support.js';
@@ -23,7 +24,15 @@ process.once('SIGTERM', stop);
 
 // All due times are stored in the database, so nothing is missed while the bot is off.
 setInterval(() => {
-  const jobs = [expireOrders, announceMissedReceipts, deliverDueOrders, proposePromotions, releaseIdle, remindStaff];
+  const jobs = [
+    expireOrders,
+    announceMissedReceipts,
+    deliverDueOrders,
+    proposePromotions,
+    releaseIdle,
+    remindStaff,
+    runBroadcasts,
+  ];
   for (const job of jobs) {
     job(db, bot.api, salesmanLevels).catch(logError);
   }
@@ -31,3 +40,4 @@ setInterval(() => {
 
 console.log('Connecting to Telegram...');
 await bot.start({ onStart: ({ username }) => console.log(`Bot @${username} is running`) });
+pauseBroadcasts();

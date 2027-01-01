@@ -245,6 +245,9 @@ const migrations = [
   ALTER TABLE users ADD COLUMN empty_stock_muted_on TEXT;
   CREATE INDEX orders_delivered_at ON orders (delivered_at);
   `,
+  `
+  ALTER TABLE users ADD COLUMN flood_warnings INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export function openDatabase(path) {

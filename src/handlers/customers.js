@@ -1,5 +1,6 @@
 import { Composer, InlineKeyboard } from 'grammy';
 import { logError } from '../bot/bot.js';
+import { MAX_WARNINGS } from '../bot/flood.js';
 import { audit } from '../repositories/audit.js';
 import { getPlan, listPlans, listServices } from '../repositories/catalog.js';
 import {
@@ -54,6 +55,7 @@ export function createCustomers(db) {
       `آیدی: ${id}`,
       `نقش: ${ROLES[user.role]}${user.banned ? ' (مسدود)' : ''}`,
       `عضویت: ${dateTime(user.joined_at)}`,
+      `اخطار اسپم: ${user.flood_warnings} از ${MAX_WARNINGS}`,
       '',
       `خریدها: ${stats.purchases}`,
       `جمع پرداخت: ${formatPrice(stats.paid)}`,

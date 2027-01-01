@@ -37,10 +37,20 @@ export const listUserTickets = (db, userId, page) =>
     .prepare('SELECT * FROM tickets WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?')
     .all(userId, PAGE_SIZE, page * PAGE_SIZE);
 
-// Only customers can be banned. Returns false for staff and when nothing changes.
+// Returns how many spam warnings the user has now.
+export const addFloodWarning = (db, userId) =>
+  db
+    .prepare('UPDATE users SET flood_warnings = flood_warnings + 1 WHERE telegram_id = ? RETURNING flood_warnings')
+    .get(userId).flood_warnings;
+
+// Only customers can be banned. Unbanning also clears spam warnings.
+// Returns false for staff and when nothing changes.
 export const setBanned = (db, userId, banned) =>
   db
-    .prepare("UPDATE users SET banned = ?1 WHERE telegram_id = ?2 AND role = 'customer' AND banned != ?1")
+    .prepare(
+      `UPDATE users SET banned = ?1, flood_warnings = CASE WHEN ?1 THEN flood_warnings ELSE 0 END
+       WHERE telegram_id = ?2 AND role = 'customer' AND banned != ?1`,
+    )
     .run(banned ? 1 : 0, userId).changes > 0;
 
 export function setPersonalDiscount(db, userId, percent) {

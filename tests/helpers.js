@@ -4,12 +4,17 @@ import { makeOwner } from '../src/repositories/users.js';
 
 export const OWNER = 1;
 export const CUSTOMER = 2;
+export const LEVELS = [
+  { invites: 1, discount: 10 },
+  { invites: 2, discount: 20 },
+  { invites: 4, discount: 30 },
+];
 
 // A bot with a fake Telegram: every helper sends one update and returns the API calls it caused.
 export function setup() {
   const db = openDatabase(':memory:');
   makeOwner(db, OWNER);
-  const bot = createBot('123456:TEST-token', db);
+  const bot = createBot('123456:TEST-token', db, LEVELS);
   bot.botInfo = { id: 99, is_bot: true, first_name: 'Test', username: 'test_bot' };
   const calls = [];
   const blocked = new Set(); // chats that Telegram refuses to send to

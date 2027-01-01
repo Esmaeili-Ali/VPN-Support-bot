@@ -4,6 +4,7 @@ import { createMenu } from '../handlers/menu.js';
 import { createPanel } from '../handlers/panel.js';
 import { createReceipts } from '../handlers/receipts.js';
 import { createShop } from '../handlers/shop.js';
+import { createTeam } from '../handlers/team.js';
 import { registerUser, setPendingStep } from '../repositories/users.js';
 
 // Never log these error objects whole: HttpError wraps a request URL that contains
@@ -22,7 +23,7 @@ export function logError(error, details = {}) {
   console.error(JSON.stringify({ level: 'error', ...details, ...describeError(error) }));
 }
 
-export function createBot(token, db) {
+export function createBot(token, db, salesmanLevels) {
   const bot = new Bot(token);
   bot.catch(({ error, ctx }) => logError(error, { updateId: ctx.update.update_id }));
 
@@ -38,7 +39,8 @@ export function createBot(token, db) {
     // A pending step only covers the very next action. Handlers still see it in ctx.user.
     if (ctx.user.pending_step) setPendingStep(db, ctx.from.id, null);
     await next();
-  }, createMenu(db), createAccount(db), createShop(db), createPanel(db), createReceipts(db));
+  }, createMenu(db), createAccount(db, salesmanLevels), createShop(db, salesmanLevels), createPanel(db),
+  createTeam(db, salesmanLevels), createReceipts(db));
 
   return bot;
 }

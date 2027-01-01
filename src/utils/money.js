@@ -1,5 +1,7 @@
 export const formatPrice = (toman) => `${toman.toLocaleString('en-US')} تومان`;
 
+export const discountedPrice = (price, percent) => Math.round((price * (100 - percent)) / 100);
+
 export const toLatinDigits = (text) =>
   text
     .replace(/[۰-۹]/g, (digit) => digit.charCodeAt(0) - 0x06f0)

@@ -3,12 +3,13 @@ import { loadConfig } from './config/env.js';
 import { openDatabase } from './db/database.js';
 import { expireOrders } from './jobs/expire-orders.js';
 import { makeOwner } from './repositories/users.js';
+import { proposePromotions } from './services/promotions.js';
 import { announceMissedReceipts, deliverDueOrders } from './services/receipts.js';
 
-const { botToken, ownerId } = loadConfig();
+const { botToken, ownerId, salesmanLevels } = loadConfig();
 const db = openDatabase('data/bot.db');
 makeOwner(db, ownerId);
-const bot = createBot(botToken, db);
+const bot = createBot(botToken, db, salesmanLevels);
 
 // Uncaught, a failed stop() would print the request URL, which contains the bot token.
 // Exit explicitly: grammY keeps retrying its first connection even after stop().
@@ -21,7 +22,9 @@ process.once('SIGTERM', stop);
 
 // All due times are stored in the database, so nothing is missed while the bot is off.
 setInterval(() => {
-  for (const job of [expireOrders, announceMissedReceipts, deliverDueOrders]) job(db, bot.api).catch(logError);
+  for (const job of [expireOrders, announceMissedReceipts, deliverDueOrders, proposePromotions]) {
+    job(db, bot.api, salesmanLevels).catch(logError);
+  }
 }, 30_000).unref();
 
 console.log('Connecting to Telegram...');

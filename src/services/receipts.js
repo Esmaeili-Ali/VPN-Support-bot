@@ -32,7 +32,7 @@ function reviewResult(order) {
 }
 
 function caption(order) {
-  const { date, time } = iranTime(order.receipt_at);
+  const { persianDate, time } = iranTime(order.receipt_at);
   const username = order.username ? ` (@${order.username})` : '';
   return [
     `رسید سفارش ${order.tracking_number}`,
@@ -40,8 +40,8 @@ function caption(order) {
     `آیدی: ${order.user_id}`,
     `سرویس: ${order.service}`,
     `پلن: ${order.plan}`,
-    `مبلغ: ${formatPrice(order.price)}`,
-    `زمان رسید: ${date} ساعت ${time}`,
+    `مبلغ: ${formatPrice(order.price)}${order.discount_percent ? ` (با ${order.discount_percent}% تخفیف)` : ''}`,
+    `زمان رسید: ${persianDate} ساعت ${time}`,
     '',
     reviewResult(order),
   ].join('\n');

@@ -8,22 +8,24 @@ import { buttons, onButton } from './menu.js';
 
 const referralLink = (ctx) => `https://t.me/${ctx.me.username}?start=${ctx.user.referral_code}`;
 
-export function createAccount(db) {
+export function createAccount(db, salesmanLevels) {
   const account = new Composer();
 
   onButton(account, buttons.account, async (ctx) => {
     const link = referralLink(ctx);
     const codes = [link];
+    const { salesman_level: level } = ctx.user;
     let text =
       `حساب کاربری شما\n\nآیدی تلگرام: ${ctx.from.id}\n` +
+      (level ? `سطح فروشنده: ${level}\nتخفیف شما: ${salesmanLevels[level - 1].discount}%\n` : '') +
       `دعوت‌های موفق: ${countQualifiedReferrals(db, ctx.from.id)}\n\nلینک دعوت:\n${link}\n\n`;
 
     const purchase = getLastPurchase(db, ctx.from.id);
     if (purchase) {
-      const { date, time } = iranTime(purchase.delivered_at);
+      const { persianDate, time } = iranTime(purchase.delivered_at);
       text +=
         `آخرین خرید:\nسرویس: ${purchase.service}\nپلن: ${purchase.plan}\nمبلغ: ${formatPrice(purchase.price)}\n` +
-        `تاریخ: ${date} ساعت ${time}\nشماره پیگیری: ${purchase.tracking_number}\n\nلینک اشتراک:\n${purchase.url}`;
+        `تاریخ: ${persianDate} ساعت ${time}\nشماره پیگیری: ${purchase.tracking_number}\n\nلینک اشتراک:\n${purchase.url}`;
       codes.push(purchase.url);
     } else {
       text += 'هنوز خریدی ندارید.';

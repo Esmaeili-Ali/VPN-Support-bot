@@ -34,6 +34,8 @@ export const renamePlan = (db, id, name) => changed(db, 'UPDATE OR IGNORE plans 
 export const setPlanPrice = (db, id, price) => changed(db, 'UPDATE plans SET price = ? WHERE id = ?', price, id);
 export const setServiceAvailable = (db, id, available) =>
   changed(db, 'UPDATE services SET available = ? WHERE id = ?', available, id);
+export const setSalesmanDiscount = (db, id, on) =>
+  changed(db, 'UPDATE plans SET salesman_discount = ? WHERE id = ?', on, id);
 export const setPlanAvailable = (db, id, available) =>
   changed(db, 'UPDATE plans SET available = ? WHERE id = ?', available, id);
 

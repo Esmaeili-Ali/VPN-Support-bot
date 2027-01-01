@@ -1,4 +1,5 @@
 import { transaction } from '../db/database.js';
+import { discountedPrice } from '../utils/money.js';
 import { iranTime } from '../utils/time.js';
 import { saveSoldUrl } from './sold-urls.js';
 
@@ -6,7 +7,7 @@ const PAYMENT_TIME = 30 * 60 * 1000;
 
 // Returns the order that blocks a new one: a receipt waiting for review, or an unpaid order for the same plan.
 // Otherwise creates a new order, which replaces any other unpaid one.
-export function createOrder(db, { userId, plan, card }) {
+export function createOrder(db, { userId, plan, discount, card }) {
   return transaction(db, () => {
     const now = new Date();
     const waiting = db.prepare("SELECT * FROM orders WHERE user_id = ? AND status = 'RECEIPT_SUBMITTED'").get(userId);
@@ -31,8 +32,9 @@ export function createOrder(db, { userId, plan, card }) {
     return db
       .prepare(
         `INSERT INTO orders
-           (tracking_number, user_id, plan_id, service, plan, price, card_number, card_holder, created_at, expires_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+           (tracking_number, user_id, plan_id, service, plan, original_price, discount_percent, price,
+            card_number, card_holder, created_at, expires_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         prefix + String(count + 1).padStart(4, '0'),
@@ -41,6 +43,8 @@ export function createOrder(db, { userId, plan, card }) {
         plan.service_name,
         plan.name,
         plan.price,
+        discount,
+        discountedPrice(plan.price, discount),
         card.number,
         card.holder,
         now.toISOString(),

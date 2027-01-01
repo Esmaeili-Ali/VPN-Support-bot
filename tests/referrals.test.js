@@ -105,7 +105,7 @@ test('the account screen shows the last delivered purchase of that user only', a
   await press(CUSTOMER, 'plan:1');
 
   const screen = (await press(CUSTOMER, 'menu:account')).at(-1);
-  for (const part of [`آیدی تلگرام: ${CUSTOMER}`, '10GB', '180,000 تومان', '2027-01-02 ساعت 00:15', 'LOT-20270102-0003']) {
+  for (const part of [`آیدی تلگرام: ${CUSTOMER}`, '10GB', '180,000 تومان', '1405/10/12 ساعت 00:15', 'LOT-20270102-0003']) {
     assert.ok(screen.text.includes(part), part);
   }
   assert.deepEqual(codesIn(screen), [

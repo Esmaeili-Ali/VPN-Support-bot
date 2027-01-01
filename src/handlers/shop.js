@@ -3,7 +3,7 @@ import { getPlan, getService, listPlans, listServices } from '../repositories/ca
 import { createOrder } from '../repositories/orders.js';
 import { getSetting } from '../repositories/settings.js';
 import { formatCardNumber } from '../utils/card.js';
-import { formatPrice } from '../utils/money.js';
+import { discountedPrice, formatPrice } from '../utils/money.js';
 import { alert, edit, RLM, send } from '../utils/telegram.js';
 import { iranTime } from '../utils/time.js';
 import { buttons, onButton } from './menu.js';
@@ -20,7 +20,7 @@ const orderText = (order) => `سفارش شما ثبت شد.
 شماره پیگیری: ${order.tracking_number}
 سرویس: ${order.service}
 پلن: ${order.plan}
-مبلغ: ${formatPrice(order.price)}
+${order.discount_percent ? `قیمت اصلی: ${formatPrice(order.original_price)}\nتخفیف: ${order.discount_percent}%\n` : ''}مبلغ: ${formatPrice(order.price)}
 
 مبلغ را به این کارت واریز کنید:
 ${formatCardNumber(order.card_number)}
@@ -28,8 +28,10 @@ ${formatCardNumber(order.card_number)}
 
 سپس عکس رسید را تا ساعت ${iranTime(order.expires_at).time} همین‌جا بفرستید. بعد از این ساعت، سفارش منقضی می‌شود.`;
 
-export function createShop(db) {
+export function createShop(db, salesmanLevels) {
   const shop = new Composer();
+  const discountFor = (ctx, plan) =>
+    plan.salesman_discount && ctx.user.salesman_level ? salesmanLevels[ctx.user.salesman_level - 1].discount : 0;
 
   function servicesScreen() {
     const keyboard = new InlineKeyboard();
@@ -48,7 +50,8 @@ export function createShop(db) {
 
     const keyboard = new InlineKeyboard();
     for (const plan of listPlans(db, service.id)) {
-      addItem(keyboard, `${plan.name} | ${formatPrice(plan.price)}`, plan.in_stock, `plan:${plan.id}`);
+      const price = discountedPrice(plan.price, discountFor(ctx, plan));
+      addItem(keyboard, `${plan.name} | ${formatPrice(price)}`, plan.in_stock, `plan:${plan.id}`);
     }
     await edit(ctx, `پلن‌های ${service.name}:`, keyboard.text('بازگشت', 'services'));
   });
@@ -59,7 +62,7 @@ export function createShop(db) {
     const card = getSetting(db, 'card');
     if (!card) return alert(ctx, 'فعلا پرداخت ممکن نیست. لطفا بعدا دوباره امتحان کنید.');
 
-    const order = createOrder(db, { userId: ctx.from.id, plan, card });
+    const order = createOrder(db, { userId: ctx.from.id, plan, discount: discountFor(ctx, plan), card });
     if (order.status === 'RECEIPT_SUBMITTED') {
       return alert(ctx, `رسید سفارش ${order.tracking_number} در انتظار بررسی است. بعد از بررسی می‌توانید دوباره خرید کنید.`);
     }

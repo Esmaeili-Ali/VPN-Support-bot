@@ -14,11 +14,12 @@ import {
   renameService,
   setPlanAvailable,
   setPlanPrice,
+  setSalesmanDiscount,
   setServiceAvailable,
 } from '../repositories/catalog.js';
 import { countWaitingReceipts } from '../repositories/orders.js';
 import { getSetting, saveSetting } from '../repositories/settings.js';
-import { setPendingStep } from '../repositories/users.js';
+import { countPendingPromotions, setPendingStep } from '../repositories/users.js';
 import { formatCardNumber, parseCardNumber } from '../utils/card.js';
 import { formatPrice, parsePrice } from '../utils/money.js';
 import { alert, edit, RLM, send } from '../utils/telegram.js';
@@ -49,7 +50,16 @@ export function createPanel(db) {
       .text('سرویس‌ها و پلن‌ها', 'admin:services')
       .row()
       .text('کارت بانکی', 'admin:card');
-    if (ctx.user.role === 'owner') keyboard.row().text('تغییر متن خوش آمدگویی', 'admin:welcome');
+    if (ctx.user.role === 'owner') {
+      keyboard
+        .row()
+        .text('مدیران', 'team:admins')
+        .text('فروشندگان', 'team:salesmen')
+        .row()
+        .text(`ارتقاهای در انتظار (${countPendingPromotions(db)})`, 'team:promotions')
+        .row()
+        .text('تغییر متن خوش آمدگویی', 'admin:welcome');
+    }
     return ['پنل مدیریت:', keyboard];
   }
 
@@ -107,13 +117,18 @@ export function createPanel(db) {
       .row()
       .text(plan.available ? 'ناموجود کردن' : 'موجود کردن', `admin:plan_on:${id}:${plan.available ? 0 : 1}`)
       .row()
+      .text(
+        plan.salesman_discount ? 'خاموش کردن تخفیف فروشنده' : 'روشن کردن تخفیف فروشنده',
+        `admin:discount_on:${id}:${plan.salesman_discount ? 0 : 1}`,
+      )
+      .row()
       .text('حذف پلن', `admin:delete_plan:${id}`)
       .danger()
       .row()
       .text('بازگشت', `admin:service:${plan.service_id}`);
     return [
       `${notice}سرویس: ${plan.service_name}\nپلن: ${plan.name}\nقیمت: ${formatPrice(plan.price)}\n` +
-        `وضعیت: ${status}\nلینک فروخته‌نشده: ${plan.stock}`,
+        `وضعیت: ${status}\nتخفیف فروشنده: ${plan.salesman_discount ? 'روشن' : 'خاموش'}\nلینک فروخته‌نشده: ${plan.stock}`,
       keyboard,
     ];
   }
@@ -192,6 +207,10 @@ export function createPanel(db) {
   );
   on('plan_on', getPlan, (ctx, { id }, value) => {
     setPlanAvailable(db, id, value === '1' ? 1 : 0);
+    return edit(ctx, ...planScreen(id));
+  });
+  on('discount_on', getPlan, (ctx, { id }, value) => {
+    setSalesmanDiscount(db, id, value === '1' ? 1 : 0);
     return edit(ctx, ...planScreen(id));
   });
   on('delete_plan', getPlan, (ctx, plan, seen) => {

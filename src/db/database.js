@@ -130,6 +130,15 @@ const migrations = [
   CREATE UNIQUE INDEX users_referral_code ON users (referral_code);
   CREATE INDEX users_referred_by ON users (referred_by);
   `,
+  `
+  ALTER TABLE users ADD COLUMN salesman_level INTEGER NOT NULL DEFAULT 0 CHECK (salesman_level BETWEEN 0 AND 3);
+  ALTER TABLE users ADD COLUMN pending_level INTEGER NOT NULL DEFAULT 0; -- waiting for the owner's decision
+  ALTER TABLE users ADD COLUMN asked_level INTEGER NOT NULL DEFAULT 0; -- highest level already asked or decided
+  ALTER TABLE plans ADD COLUMN salesman_discount INTEGER NOT NULL DEFAULT 1 CHECK (salesman_discount IN (0, 1));
+  ALTER TABLE orders ADD COLUMN original_price INTEGER;
+  ALTER TABLE orders ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0;
+  UPDATE orders SET original_price = price;
+  `,
 ];
 
 export function openDatabase(path) {

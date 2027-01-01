@@ -29,7 +29,7 @@ export function makeOwner(db, telegramId) {
 
 export const findUser = (db, telegramId) => db.prepare('SELECT * FROM users WHERE telegram_id = ?').get(telegramId);
 
-export const listOwners = (db) => db.prepare("SELECT telegram_id FROM users WHERE role = 'owner'").all();
+export const listOwners = (db) => db.prepare("SELECT * FROM users WHERE role = 'owner'").all();
 export const listAdmins = (db) => db.prepare("SELECT * FROM users WHERE role = 'admin' ORDER BY telegram_id").all();
 
 // shortcut: shows the top 50 salesmen, add pages when there are more. Any user can still be opened by ID.
@@ -87,6 +87,11 @@ export const listStaff = (db) =>
   db
     .prepare("SELECT telegram_id, support_muted_on FROM users WHERE role != 'customer' AND banned = 0 ORDER BY telegram_id")
     .all();
+
+// column is one of the mute columns in services/stock-alerts.js.
+export function setStockMuted(db, telegramId, column, date) {
+  db.prepare(`UPDATE users SET ${column} = ? WHERE telegram_id = ?`).run(date, telegramId);
+}
 
 export function setSupportMuted(db, telegramId, date) {
   db.prepare('UPDATE users SET support_muted_on = ? WHERE telegram_id = ?').run(date, telegramId);

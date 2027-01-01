@@ -59,6 +59,8 @@ export function createPanel(db) {
         .row()
         .text(`ارتقاهای در انتظار (${countPendingPromotions(db)})`, 'team:promotions')
         .row()
+        .text('هشدارهای موجودی', 'alerts:list')
+        .row()
         .text('تغییر متن خوش آمدگویی', 'admin:welcome');
     }
     return ['پنل مدیریت:', keyboard];

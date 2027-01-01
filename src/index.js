@@ -6,6 +6,8 @@ import { makeOwner } from './repositories/users.js';
 import { pauseBroadcasts, runBroadcasts } from './services/broadcasts.js';
 import { proposePromotions } from './services/promotions.js';
 import { announceMissedReceipts, deliverDueOrders } from './services/receipts.js';
+import { sendReports } from './services/reports.js';
+import { warnStock } from './services/stock-alerts.js';
 import { releaseIdle, remindStaff } from './services/support.js';
 
 const { botToken, ownerId, salesmanLevels } = loadConfig();
@@ -31,6 +33,8 @@ setInterval(() => {
     proposePromotions,
     releaseIdle,
     remindStaff,
+    sendReports,
+    warnStock,
     runBroadcasts,
   ];
   for (const job of jobs) {

@@ -7,6 +7,7 @@ import { createMenu } from '../handlers/menu.js';
 import { createOffers } from '../handlers/offers.js';
 import { createPanel } from '../handlers/panel.js';
 import { createReceipts } from '../handlers/receipts.js';
+import { createReports } from '../handlers/reports.js';
 import { createShop } from '../handlers/shop.js';
 import { createSupportChat, createSupportDesk } from '../handlers/support.js';
 import { createTeam } from '../handlers/team.js';
@@ -46,7 +47,7 @@ export function createBot(token, db, salesmanLevels) {
     if (ctx.user.pending_step) setPendingStep(db, ctx.from.id, null);
     await next();
   }, createMenu(db), createSupportDesk(db), createAccount(db, salesmanLevels), createShop(db, salesmanLevels),
-  createTutorials(db), createCustomers(db), createPanel(db), createTeam(db, salesmanLevels), createApps(db), createBroadcasts(db), createOffers(db),
+  createTutorials(db), createCustomers(db), createReports(db), createPanel(db), createTeam(db, salesmanLevels), createApps(db), createBroadcasts(db), createOffers(db),
   createSupportChat(db), createReceipts(db));
 
   return bot;

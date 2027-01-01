@@ -1,3 +1,5 @@
+import { transaction } from '../db/database.js';
+
 // available: switched on by staff. in_stock: a customer can really buy it now.
 const SERVICES = `
   SELECT services.*,
@@ -45,13 +47,19 @@ export const deletePlan = (db, id) => changed(db, 'DELETE FROM plans WHERE id = 
 
 // Skips URLs that are already in stock or were ever sold, and returns how many were added.
 export function addUrls(db, planId, urls) {
-  return db
-    .prepare(
-      `INSERT INTO unsold_urls (plan_id, url)
-       SELECT ?, value FROM json_each(?) WHERE value NOT IN (SELECT url FROM sold_urls)
-       ON CONFLICT (url) DO NOTHING`,
-    )
-    .run(planId, JSON.stringify(urls)).changes;
+  return transaction(db, () => {
+    const added = db
+      .prepare(
+        `INSERT INTO unsold_urls (plan_id, url)
+         SELECT ?, value FROM json_each(?) WHERE value NOT IN (SELECT url FROM sold_urls)
+         ON CONFLICT (url) DO NOTHING`,
+      )
+      .run(planId, JSON.stringify(urls)).changes;
+    if (added) {
+      db.prepare('UPDATE plans SET stock_baseline = (SELECT count(*) FROM unsold_urls WHERE plan_id = ?1) WHERE id = ?1').run(planId);
+    }
+    return added;
+  });
 }
 
 // Removes the oldest unsold URL of the plan and returns it, or undefined if there is none.

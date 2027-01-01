@@ -236,6 +236,15 @@ const migrations = [
 
   ALTER TABLE orders ADD COLUMN discount_source TEXT; -- salesman, personal or offer:<id>
   `,
+  `
+  -- The stock right after URLs were last added. The 80% warning is measured from here.
+  ALTER TABLE plans ADD COLUMN stock_baseline INTEGER NOT NULL DEFAULT 0;
+  UPDATE plans SET stock_baseline = (SELECT count(*) FROM unsold_urls WHERE plan_id = plans.id);
+
+  ALTER TABLE users ADD COLUMN low_stock_muted_on TEXT;
+  ALTER TABLE users ADD COLUMN empty_stock_muted_on TEXT;
+  CREATE INDEX orders_delivered_at ON orders (delivered_at);
+  `,
 ];
 
 export function openDatabase(path) {

@@ -83,3 +83,17 @@ test('messages in groups are ignored', async () => {
   const { message } = setup();
   assert.deepEqual(await message(CUSTOMER, { text: 'خرید سرویس' }, 'group'), []);
 });
+
+test('emojis and stickers get a wave, other messages do not', async () => {
+  const { message, press } = setup();
+  for (const content of [{ text: '👋' }, { text: '❤' }, { text: '👍🏽 😂' }, { text: '🇮🇷' }, { sticker: { file_id: 's' } }, { dice: { emoji: '🎲', value: 1 } }]) {
+    assert.deepEqual((await message(CUSTOMER, content)).map((call) => call.text), ['👋']);
+  }
+  for (const text of ['123', 'سلام 👋', '#']) assert.deepEqual(await message(OWNER, { text }), []);
+
+  // In an open support conversation they go to staff.
+  await press(CUSTOMER, 'menu:support');
+  const calls = await message(CUSTOMER, { sticker: { file_id: 's' } });
+  assert.ok(calls.some((call) => call.method === 'forwardMessage'));
+  assert.ok(calls.every((call) => call.text !== '👋'));
+});

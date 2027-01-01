@@ -37,8 +37,8 @@ export function createMenu(db) {
     );
     const { text, entities } = getSetting(db, 'welcome') ?? DEFAULT_WELCOME;
 
-    // Telegram allows one keyboard per message, so two menus need two messages.
-    await ctx.reply('منوی پایین صفحه فعال شد.', { reply_markup: Keyboard.from(bottomMenu).resized().persistent() });
+    // Telegram allows one keyboard per message and no empty messages, so the bottom menu comes with a 👋.
+    await ctx.reply('👋', { reply_markup: Keyboard.from(bottomMenu).resized().persistent() });
     await ctx.reply(text, { entities, reply_markup: InlineKeyboard.from(glassMenu) });
   }
 

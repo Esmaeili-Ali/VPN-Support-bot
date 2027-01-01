@@ -12,6 +12,7 @@ import { createShop } from '../handlers/shop.js';
 import { createSupportChat, createSupportDesk } from '../handlers/support.js';
 import { createTeam } from '../handlers/team.js';
 import { createTutorials } from '../handlers/tutorials.js';
+import { createWave } from '../handlers/wave.js';
 import { listStaff, registerUser, setPendingStep } from '../repositories/users.js';
 import { alert, userLabel } from '../utils/telegram.js';
 import { createFloodGuard, MAX_WARNINGS } from './flood.js';
@@ -78,7 +79,7 @@ export function createBot(token, db, salesmanLevels) {
     await next();
   }, createMenu(db), createSupportDesk(db), createAccount(db, salesmanLevels), createShop(db, salesmanLevels),
   createTutorials(db), createCustomers(db), createReports(db), createPanel(db), createTeam(db, salesmanLevels), createApps(db), createBroadcasts(db), createOffers(db),
-  createSupportChat(db), createReceipts(db));
+  createSupportChat(db), createReceipts(db), createWave());
 
   return bot;
 }

@@ -35,6 +35,38 @@ const migrations = [
     value TEXT NOT NULL -- JSON
   ) STRICT;
   `,
+  `
+  -- AUTOINCREMENT never reuses an ID, so an old button cannot act on a newer service or plan.
+  CREATE TABLE services (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    available INTEGER NOT NULL DEFAULT 1 CHECK (available IN (0, 1))
+  ) STRICT;
+
+  CREATE TABLE plans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    service_id INTEGER NOT NULL REFERENCES services (id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    price INTEGER NOT NULL CHECK (price > 0), -- toman
+    available INTEGER NOT NULL DEFAULT 1 CHECK (available IN (0, 1)),
+    UNIQUE (service_id, name)
+  ) STRICT;
+
+  -- Selling a URL moves it from here to sold_urls.
+  CREATE TABLE unsold_urls (
+    id INTEGER PRIMARY KEY,
+    plan_id INTEGER NOT NULL REFERENCES plans (id) ON DELETE CASCADE,
+    url TEXT NOT NULL UNIQUE,
+    added_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  ) STRICT;
+
+  CREATE INDEX unsold_urls_plan_id ON unsold_urls (plan_id);
+
+  INSERT INTO services (id, name, available) VALUES (1, 'سرویس معمولی', 1), (2, 'سرویس VIP', 0);
+  INSERT INTO plans (service_id, name, price) VALUES
+    (1, '10GB', 180000), (1, '20GB', 320000), (1, '30GB', 530000),
+    (1, '50GB', 790000), (1, '100GB', 1300000), (1, '200GB', 2400000);
+  `,
 ];
 
 export function openDatabase(path) {

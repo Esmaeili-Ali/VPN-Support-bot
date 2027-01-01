@@ -1,4 +1,5 @@
 import { Bot, GrammyError, HttpError } from 'grammy';
+import { createAccount } from '../handlers/account.js';
 import { createMenu } from '../handlers/menu.js';
 import { createPanel } from '../handlers/panel.js';
 import { createReceipts } from '../handlers/receipts.js';
@@ -26,7 +27,8 @@ export function createBot(token, db) {
   bot.catch(({ error, ctx }) => logError(error, { updateId: ctx.update.update_id }));
 
   bot.chatType('private').on(['message', 'callback_query:data'], async (ctx, next) => {
-    ctx.user = registerUser(db, ctx.from);
+    const inviterCode = ctx.message?.text?.match(/^\/start (\S+)$/)?.[1];
+    ctx.user = registerUser(db, ctx.from, inviterCode);
     if (ctx.user.banned) {
       const text = 'شما مسدود شده‌اید! با ادمین‌ها تماس بگیرید.';
       if (ctx.callbackQuery) await ctx.answerCallbackQuery({ text, show_alert: true });
@@ -36,7 +38,7 @@ export function createBot(token, db) {
     // A pending step only covers the very next action. Handlers still see it in ctx.user.
     if (ctx.user.pending_step) setPendingStep(db, ctx.from.id, null);
     await next();
-  }, createMenu(db), createShop(db), createPanel(db), createReceipts(db));
+  }, createMenu(db), createAccount(db), createShop(db), createPanel(db), createReceipts(db));
 
   return bot;
 }

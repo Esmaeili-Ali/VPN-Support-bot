@@ -61,6 +61,14 @@ export function expireDueOrders(db) {
 export const getLatestOrder = (db, userId) =>
   db.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1').get(userId);
 
+export const getLastPurchase = (db, userId) =>
+  db
+    .prepare(
+      `SELECT orders.*, sold_urls.url FROM orders JOIN sold_urls ON sold_urls.id = orders.sold_url_id
+       WHERE orders.user_id = ? AND status = 'COMPLETED' ORDER BY delivered_at DESC, orders.id DESC LIMIT 1`,
+    )
+    .get(userId);
+
 export const getOrder = (db, id) =>
   db
     .prepare(

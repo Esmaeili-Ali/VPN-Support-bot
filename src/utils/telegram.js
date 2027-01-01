@@ -21,4 +21,7 @@ export async function edit(ctx, text, keyboard) {
   });
 }
 
+// Makes part of a message copy on tap, and stops Telegram from opening a URL for a preview.
+export const codeEntity = (text, part) => ({ type: 'code', offset: text.lastIndexOf(part), length: part.length });
+
 export const alert = (ctx, text) => answer(ctx, { text, show_alert: true });

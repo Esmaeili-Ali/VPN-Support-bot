@@ -26,10 +26,10 @@ test('only the buy glass button is blue', async () => {
 
 test('unfinished sections answer from both menus', async () => {
   const { message, press } = setup();
-  for (const text of CUSTOMER_LABELS.slice(1)) {
+  for (const text of CUSTOMER_LABELS.slice(1, 3)) {
     assert.equal((await message(CUSTOMER, { text }))[0].text, SOON);
   }
-  for (const id of ['tutorial', 'support', 'account', 'invite']) {
+  for (const id of ['tutorial', 'support']) {
     const [answer] = await press(CUSTOMER, `menu:${id}`);
     assert.equal(answer.method, 'answerCallbackQuery');
     assert.equal(answer.text, SOON);

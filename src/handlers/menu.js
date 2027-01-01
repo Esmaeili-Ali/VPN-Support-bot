@@ -1,23 +1,27 @@
 import { Composer, InlineKeyboard, Keyboard } from 'grammy';
 import { getSetting, saveSetting } from '../repositories/settings.js';
 import { setPendingStep } from '../repositories/users.js';
+import { alert, send } from '../utils/telegram.js';
 
 const DEFAULT_WELCOME = {
   text: 'سلام! به لوتوس وی‌پی‌ان خوش آمدید 🌸\nبرای شروع، یکی از گزینه‌های زیر را انتخاب کنید.',
 };
 
-const customerRows = [
-  [{ id: 'buy', label: 'خرید سرویس', style: 'primary' }],
-  [{ id: 'tutorial', label: 'آموزش اتصال' }, { id: 'support', label: 'پشتیبانی' }],
-  [{ id: 'account', label: 'حساب کاربری' }, { id: 'invite', label: 'دعوت از دوستان' }],
-];
-const editWelcome = { id: 'edit_welcome', label: 'تغییر متن خوش آمدگویی' };
+export const buttons = {
+  buy: { id: 'buy', label: 'خرید سرویس', style: 'primary' },
+  tutorial: { id: 'tutorial', label: 'آموزش اتصال' },
+  support: { id: 'support', label: 'پشتیبانی' },
+  account: { id: 'account', label: 'حساب کاربری' },
+  invite: { id: 'invite', label: 'دعوت از دوستان' },
+  panel: { id: 'panel', label: 'پنل مدیریت' },
+};
+const customerRows = [[buttons.buy], [buttons.tutorial, buttons.support], [buttons.account, buttons.invite]];
+const EDIT_WELCOME = 'edit_welcome';
 
-const isOwner = (ctx) => ctx.user.role === 'owner';
-const rowsFor = (ctx) => (isOwner(ctx) ? [...customerRows, [editWelcome]] : customerRows);
+const rowsFor = (ctx) => (ctx.user.role === 'customer' ? customerRows : [...customerRows, [buttons.panel]]);
 
 // The same button exists in both menus, so both run the same handler.
-function onButton(composer, { id, label }, handler) {
+export function onButton(composer, { id, label }, handler) {
   composer.hears(label, handler);
   composer.callbackQuery(`menu:${id}`, handler);
 }
@@ -41,26 +45,25 @@ export function createMenu(db) {
   menu.command('start', sendMenu);
   menu.command('cancel', (ctx) => ctx.reply(ctx.user.pending_step ? 'لغو شد.' : 'کاری برای لغو کردن نیست.'));
 
-  for (const button of customerRows.flat()) {
+  for (const button of [buttons.tutorial, buttons.support, buttons.account, buttons.invite]) {
     onButton(menu, button, async (ctx) => {
       const text = 'این بخش به‌زودی فعال می‌شود.';
-      if (ctx.callbackQuery) await ctx.answerCallbackQuery({ text, show_alert: true });
+      if (ctx.callbackQuery) await alert(ctx, text);
       else await ctx.reply(text);
     });
   }
 
-  const owner = menu.filter(isOwner);
+  const owner = menu.filter((ctx) => ctx.user.role === 'owner');
 
-  onButton(owner, editWelcome, async (ctx) => {
-    setPendingStep(db, ctx.from.id, editWelcome.id);
-    if (ctx.callbackQuery) await ctx.answerCallbackQuery();
-    await ctx.reply('متن جدید خوش‌آمدگویی را بفرستید.\nبرای انصراف، دستور /cancel را بفرستید.');
+  owner.callbackQuery('admin:welcome', async (ctx) => {
+    setPendingStep(db, ctx.from.id, EDIT_WELCOME);
+    await send(ctx, 'متن جدید خوش‌آمدگویی را بفرستید.\nبرای انصراف، دستور /cancel را بفرستید.');
   });
 
-  owner.on('message').filter((ctx) => ctx.user.pending_step === editWelcome.id, async (ctx) => {
+  owner.on('message').filter((ctx) => ctx.user.pending_step === EDIT_WELCOME, async (ctx) => {
     const { text, entities } = ctx.message;
     if (!text || text.startsWith('/')) {
-      setPendingStep(db, ctx.from.id, editWelcome.id);
+      setPendingStep(db, ctx.from.id, EDIT_WELCOME);
       await ctx.reply('فقط متن قابل قبول است. متن جدید را بفرستید یا /cancel را بزنید.');
       return;
     }

@@ -1,5 +1,7 @@
 import { Bot, GrammyError, HttpError } from 'grammy';
 import { createMenu } from '../handlers/menu.js';
+import { createPanel } from '../handlers/panel.js';
+import { createShop } from '../handlers/shop.js';
 import { registerUser, setPendingStep } from '../repositories/users.js';
 
 // Never log these error objects whole: HttpError wraps a request URL that contains
@@ -33,7 +35,7 @@ export function createBot(token, db) {
     // A pending step only covers the very next action. Handlers still see it in ctx.user.
     if (ctx.user.pending_step) setPendingStep(db, ctx.from.id, null);
     await next();
-  }, createMenu(db));
+  }, createMenu(db), createShop(db), createPanel(db));
 
   return bot;
 }

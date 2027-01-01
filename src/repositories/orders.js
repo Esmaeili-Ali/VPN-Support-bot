@@ -1,6 +1,7 @@
 import { transaction } from '../db/database.js';
 import { discountedPrice } from '../utils/money.js';
 import { iranTime } from '../utils/time.js';
+import { takeUnsoldUrl } from './catalog.js';
 import { saveSoldUrl } from './sold-urls.js';
 
 const PAYMENT_TIME = 30 * 60 * 1000;
@@ -114,12 +115,10 @@ export function approveOrder(db, id, reviewerId) {
       .get(reviewerId, now, id);
     if (!order) return undefined;
 
-    const unsold = db
-      .prepare('DELETE FROM unsold_urls WHERE id = (SELECT min(id) FROM unsold_urls WHERE plan_id = ?) RETURNING url')
-      .get(order.plan_id);
-    if (!unsold) return order;
+    const url = takeUnsoldUrl(db, order.plan_id);
+    if (!url) return order;
 
-    const sold = saveSoldUrl(db, { ...order, url: unsold.url, userId: order.user_id });
+    const sold = saveSoldUrl(db, { ...order, url, userId: order.user_id });
     return db
       .prepare(
         `UPDATE orders SET status = 'APPROVED_PENDING_DELIVERY', sold_url_id = ?, next_delivery_at = ?

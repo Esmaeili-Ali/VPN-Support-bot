@@ -3,6 +3,7 @@ import { loadConfig } from './config/env.js';
 import { openDatabase } from './db/database.js';
 import { expireOrders } from './jobs/expire-orders.js';
 import { makeOwner } from './repositories/users.js';
+import { backupDaily } from './services/backup.js';
 import { pauseBroadcasts, runBroadcasts } from './services/broadcasts.js';
 import { proposePromotions } from './services/promotions.js';
 import { announceMissedReceipts, deliverDueOrders } from './services/receipts.js';
@@ -35,6 +36,7 @@ setInterval(() => {
     remindStaff,
     sendReports,
     warnStock,
+    backupDaily,
     runBroadcasts,
   ];
   for (const job of jobs) {

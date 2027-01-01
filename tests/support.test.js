@@ -213,7 +213,8 @@ test('muting lasts until the end of the day in Iran', async (t) => {
 
 test('the desk lists tickets, and history shows and resends every message', async (t) => {
   const { message, press } = await openDesk(t);
-  for (let i = 1; i <= 11; i++) await message(CUSTOMER, { text: `پیام ${i}` });
+  // One a minute, so the spam limit stays out of the way.
+  for (let i = 1; i <= 11; i++) await message(CUSTOMER, { text: `پیام ${i}`, date: START / 1000 + i * 60 });
   const desk = glassButtons(await press(OWNER, 'menu:support')).map((button) => button.text);
   assert.deepEqual(desk.slice(0, 3), ['منتظر پاسخ‌دهنده (1)', 'در حال پاسخ (0)', 'بسته‌شده (0)']);
   assert.match(glassButtons(await press(OWNER, 'support:list:waiting:0'))[0].text, /1 \| User 2 \| 18:30 \| پیام 11/);

@@ -104,10 +104,10 @@ test('only owners set a personal discount, and it lowers the price', async () =>
 test('discounts do not add up, the biggest wins', () => {
   const on = { salesman_discount: 1 };
   const off = { salesman_discount: 0 };
-  assert.equal(discountFor({ salesman_level: 2, personal_discount: 15 }, on, LEVELS), 20);
-  assert.equal(discountFor({ salesman_level: 1, personal_discount: 15 }, on, LEVELS), 15);
-  assert.equal(discountFor({ salesman_level: 2, personal_discount: 15 }, off, LEVELS), 15);
-  assert.equal(discountFor({ salesman_level: 0, personal_discount: 0 }, on, LEVELS), 0);
+  assert.equal(discountFor({ salesman_level: 2, personal_discount: 15 }, on, LEVELS).percent, 20);
+  assert.equal(discountFor({ salesman_level: 1, personal_discount: 15 }, on, LEVELS).percent, 15);
+  assert.equal(discountFor({ salesman_level: 2, personal_discount: 15 }, off, LEVELS).percent, 15);
+  assert.equal(discountFor({ salesman_level: 0, personal_discount: 0 }, on, LEVELS).percent, 0);
 });
 
 test('a given url is saved for free, sent once, and does not count as a purchase or invite', async () => {

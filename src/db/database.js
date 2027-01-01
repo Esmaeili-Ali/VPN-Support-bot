@@ -216,6 +216,26 @@ const migrations = [
   `
   ALTER TABLE users ADD COLUMN personal_discount INTEGER NOT NULL DEFAULT 0 CHECK (personal_discount BETWEEN 0 AND 99);
   `,
+  `
+  CREATE TABLE offers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT,
+    percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 99),
+    all_plans INTEGER NOT NULL DEFAULT 1 CHECK (all_plans IN (0, 1)),
+    starts_at TEXT,
+    ends_at TEXT,
+    enabled_at TEXT, -- empty while it is switched off
+    created_at TEXT NOT NULL
+  ) STRICT;
+
+  CREATE TABLE offer_plans (
+    offer_id INTEGER NOT NULL REFERENCES offers (id) ON DELETE CASCADE,
+    plan_id INTEGER NOT NULL REFERENCES plans (id) ON DELETE CASCADE,
+    PRIMARY KEY (offer_id, plan_id)
+  ) STRICT, WITHOUT ROWID;
+
+  ALTER TABLE orders ADD COLUMN discount_source TEXT; -- salesman, personal or offer:<id>
+  `,
 ];
 
 export function openDatabase(path) {

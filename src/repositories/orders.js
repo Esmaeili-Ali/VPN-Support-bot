@@ -33,9 +33,9 @@ export function createOrder(db, { userId, plan, discount, card }) {
     return db
       .prepare(
         `INSERT INTO orders
-           (tracking_number, user_id, plan_id, service, plan, original_price, discount_percent, price,
-            card_number, card_holder, created_at, expires_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+           (tracking_number, user_id, plan_id, service, plan, original_price, discount_percent, discount_source,
+            price, card_number, card_holder, created_at, expires_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         prefix + String(count + 1).padStart(4, '0'),
@@ -44,8 +44,9 @@ export function createOrder(db, { userId, plan, discount, card }) {
         plan.service_name,
         plan.name,
         plan.price,
-        discount,
-        discountedPrice(plan.price, discount),
+        discount.percent,
+        discount.source,
+        discountedPrice(plan.price, discount.percent),
         card.number,
         card.holder,
         now.toISOString(),

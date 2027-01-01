@@ -1,5 +1,6 @@
 import { Composer, InlineKeyboard } from 'grammy';
 import { getPlan, getService, listPlans, listServices } from '../repositories/catalog.js';
+import { getActiveOffer } from '../repositories/offers.js';
 import { createOrder } from '../repositories/orders.js';
 import { getSetting } from '../repositories/settings.js';
 import { discountFor } from '../services/discounts.js';
@@ -10,6 +11,13 @@ import { iranTime } from '../utils/time.js';
 import { buttons, onButton } from './menu.js';
 
 const OUT_OF_STOCK = 'ناموجود است.';
+
+function offerText(offer) {
+  const name = `🎉 ${offer.name ?? 'تخفیف ویژه'}`;
+  if (!offer.ends_at) return `${name}\n\n`;
+  const { persianDate, time } = iranTime(offer.ends_at);
+  return `${name}\nتا ${persianDate} ساعت ${time}\n\n`;
+}
 
 function addItem(keyboard, label, inStock, data) {
   const text = RLM + (inStock ? label : `${label} (ناموجود)`);
@@ -48,11 +56,15 @@ export function createShop(db, salesmanLevels) {
     if (!service?.plan_count) return alert(ctx, OUT_OF_STOCK);
 
     const keyboard = new InlineKeyboard();
-    for (const plan of listPlans(db, service.id)) {
-      const price = discountedPrice(plan.price, discountFor(ctx.user, plan, salesmanLevels));
-      addItem(keyboard, `${plan.name} | ${formatPrice(price)}`, plan.in_stock, `plan:${plan.id}`);
+    const plans = listPlans(db, service.id);
+    const offer = getActiveOffer(db);
+    for (const plan of plans) {
+      const { percent } = discountFor(ctx.user, plan, salesmanLevels, offer);
+      const label = `${plan.name} | ${formatPrice(discountedPrice(plan.price, percent))}`;
+      addItem(keyboard, percent ? `${label} | ${percent}% تخفیف` : label, plan.in_stock, `plan:${plan.id}`);
     }
-    await edit(ctx, `پلن‌های ${service.name}:`, keyboard.text('بازگشت', 'services'));
+    const hasOffer = offer && (offer.all_plans || plans.some((plan) => offer.planIds.includes(plan.id)));
+    await edit(ctx, `${hasOffer ? offerText(offer) : ''}پلن‌های ${service.name}:`, keyboard.text('بازگشت', 'services'));
   });
 
   shop.callbackQuery(/^plan:(\d+)$/, async (ctx) => {
@@ -61,7 +73,8 @@ export function createShop(db, salesmanLevels) {
     const card = getSetting(db, 'card');
     if (!card) return alert(ctx, 'فعلا پرداخت ممکن نیست. لطفا بعدا دوباره امتحان کنید.');
 
-    const order = createOrder(db, { userId: ctx.from.id, plan, discount: discountFor(ctx.user, plan, salesmanLevels), card });
+    const discount = discountFor(ctx.user, plan, salesmanLevels, getActiveOffer(db));
+    const order = createOrder(db, { userId: ctx.from.id, plan, discount, card });
     if (order.status === 'RECEIPT_SUBMITTED') {
       return alert(ctx, `رسید سفارش ${order.tracking_number} در انتظار بررسی است. بعد از بررسی می‌توانید دوباره خرید کنید.`);
     }

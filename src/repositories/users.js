@@ -84,7 +84,13 @@ export function setSalesmanLevel(db, telegramId, level, reached) {
 }
 
 export const listStaff = (db) =>
-  db.prepare("SELECT telegram_id FROM users WHERE role != 'customer' AND banned = 0 ORDER BY telegram_id").all();
+  db
+    .prepare("SELECT telegram_id, support_muted_on FROM users WHERE role != 'customer' AND banned = 0 ORDER BY telegram_id")
+    .all();
+
+export function setSupportMuted(db, telegramId, date) {
+  db.prepare('UPDATE users SET support_muted_on = ? WHERE telegram_id = ?').run(date, telegramId);
+}
 
 export function setPendingStep(db, telegramId, step) {
   db.prepare('UPDATE users SET pending_step = ? WHERE telegram_id = ?').run(step, telegramId);

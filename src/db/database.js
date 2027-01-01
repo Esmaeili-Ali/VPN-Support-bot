@@ -139,6 +139,47 @@ const migrations = [
   ALTER TABLE orders ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0;
   UPDATE orders SET original_price = price;
   `,
+  `
+  ALTER TABLE users ADD COLUMN support_muted_on TEXT; -- the Iran date on which reminders are off
+
+  CREATE TABLE tickets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users (telegram_id),
+    status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'CLOSED')),
+    handler_id INTEGER REFERENCES users (telegram_id),
+    handler_active_at TEXT,
+    waiting_since TEXT,
+    created_at TEXT NOT NULL,
+    closed_at TEXT,
+    closed_by INTEGER REFERENCES users (telegram_id)
+  ) STRICT;
+
+  CREATE UNIQUE INDEX one_open_ticket_per_user ON tickets (user_id) WHERE status = 'OPEN';
+
+  CREATE TABLE ticket_messages (
+    id INTEGER PRIMARY KEY,
+    ticket_id INTEGER NOT NULL REFERENCES tickets (id),
+    sender_id INTEGER NOT NULL REFERENCES users (telegram_id),
+    from_staff INTEGER NOT NULL CHECK (from_staff IN (0, 1)),
+    kind TEXT NOT NULL,
+    text TEXT,
+    chat_id INTEGER NOT NULL, -- where the original message is
+    message_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  ) STRICT;
+
+  CREATE INDEX ticket_messages_ticket_id ON ticket_messages (ticket_id);
+
+  CREATE TABLE ticket_copies (
+    chat_id INTEGER NOT NULL,
+    message_id INTEGER NOT NULL,
+    ticket_id INTEGER NOT NULL REFERENCES tickets (id),
+    is_card INTEGER NOT NULL CHECK (is_card IN (0, 1)),
+    PRIMARY KEY (chat_id, message_id)
+  ) STRICT, WITHOUT ROWID;
+
+  CREATE INDEX ticket_copies_ticket_id ON ticket_copies (ticket_id);
+  `,
 ];
 
 export function openDatabase(path) {

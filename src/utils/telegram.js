@@ -1,6 +1,14 @@
 // Put before labels that may start with a Latin name, so they still read right-to-left.
 export const RLM = '\u200F';
 
+export const isUrl = (text) => /^https?:\/\/\S+$/i.test(text) && URL.canParse(text);
+
+// Names of services, plans, apps and card holders: one line, up to 40 characters. Returns null otherwise.
+export function parseName(text) {
+  const name = text.trim();
+  return /^.{1,40}$/.test(name) ? name : null;
+}
+
 export const userLabel = (user) =>
   `${user.first_name ?? user.telegram_id}${user.username ? ` (@${user.username})` : ''}`;
 

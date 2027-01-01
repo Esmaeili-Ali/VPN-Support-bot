@@ -60,6 +60,9 @@ export function createShop(db) {
     if (!card) return alert(ctx, 'فعلا پرداخت ممکن نیست. لطفا بعدا دوباره امتحان کنید.');
 
     const order = createOrder(db, { userId: ctx.from.id, plan, card });
+    if (order.status === 'RECEIPT_SUBMITTED') {
+      return alert(ctx, `رسید سفارش ${order.tracking_number} در انتظار بررسی است. بعد از بررسی می‌توانید دوباره خرید کنید.`);
+    }
     await send(ctx, orderText(order), new InlineKeyboard().copyText('کپی شماره کارت', order.card_number));
   });
 

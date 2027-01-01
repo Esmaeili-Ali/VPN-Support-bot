@@ -12,9 +12,12 @@ export function setup() {
   const bot = createBot('123456:TEST-token', db);
   bot.botInfo = { id: 99, is_bot: true, first_name: 'Test', username: 'test_bot' };
   const calls = [];
+  const blocked = new Set(); // chats that Telegram refuses to send to
+  let sentId = 1000;
   bot.api.config.use(async (_prev, method, payload) => {
+    if (blocked.has(payload.chat_id)) return { ok: false, error_code: 403, description: 'Forbidden: bot was blocked' };
     calls.push({ method, ...JSON.parse(JSON.stringify(payload)) });
-    return { ok: true, result: true };
+    return { ok: true, result: { message_id: ++sentId } };
   });
 
   let id = 0;
@@ -26,7 +29,11 @@ export function setup() {
   const send = (update) => capture(() => bot.handleUpdate({ update_id: ++id, ...update }));
   const person = (userId) => ({ id: userId, is_bot: false, first_name: `User ${userId}` });
   const message = (userId, content, type = 'private') =>
-    send({ message: { message_id: id, date: 0, chat: { id: userId, type }, from: person(userId), ...content } });
+    send({
+      message: {
+        message_id: id, date: Math.floor(Date.now() / 1000), chat: { id: userId, type }, from: person(userId), ...content,
+      },
+    });
   const command = (userId, text) =>
     message(userId, { text, entities: [{ type: 'bot_command', offset: 0, length: text.length }] });
   const press = (userId, data) =>
@@ -36,7 +43,7 @@ export function setup() {
         message: { message_id: 1, date: 0, chat: { id: userId, type: 'private' } },
       },
     });
-  return { api: bot.api, capture, db, message, command, press };
+  return { api: bot.api, blocked, capture, db, message, command, press };
 }
 
 export const labels = (keyboard) => keyboard.flat().map((button) => button.text);

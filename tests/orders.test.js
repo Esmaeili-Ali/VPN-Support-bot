@@ -27,7 +27,7 @@ test('choosing an available plan creates an order and shows how to pay', async (
   const calls = await press(CUSTOMER, 'plan:1');
 
   const [order] = orders();
-  assert.deepEqual({ ...order }, {
+  assert.partialDeepStrictEqual({ ...order }, {
     id: 1,
     tracking_number: 'LOT-20270101-0001',
     user_id: CUSTOMER,

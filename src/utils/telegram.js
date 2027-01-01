@@ -1,18 +1,24 @@
 // Put before labels that may start with a Latin name, so they still read right-to-left.
 export const RLM = '\u200F';
 
+// A button pressed while the bot was off is too old to answer, but its action must still run.
+export const answer = (ctx, options) =>
+  ctx.answerCallbackQuery(options).catch((error) => {
+    if (!error.description?.includes('query is too old')) throw error;
+  });
+
 export async function send(ctx, text, keyboard) {
-  if (ctx.callbackQuery) await ctx.answerCallbackQuery();
+  if (ctx.callbackQuery) await answer(ctx);
   await ctx.reply(text, { reply_markup: keyboard });
 }
 
 // Replaces the message whose glass button was pressed.
 export async function edit(ctx, text, keyboard) {
-  await ctx.answerCallbackQuery();
+  await answer(ctx);
   await ctx.editMessageText(text, { reply_markup: keyboard }).catch((error) => {
     // Pressing the same button twice gives the same screen, which Telegram reports as an error.
     if (!error.description?.includes('message is not modified')) throw error;
   });
 }
 
-export const alert = (ctx, text) => ctx.answerCallbackQuery({ text, show_alert: true });
+export const alert = (ctx, text) => answer(ctx, { text, show_alert: true });

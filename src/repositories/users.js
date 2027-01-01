@@ -15,6 +15,9 @@ export function makeOwner(db, telegramId) {
   ).run(telegramId);
 }
 
+export const listStaff = (db) =>
+  db.prepare("SELECT telegram_id FROM users WHERE role != 'customer' AND banned = 0 ORDER BY telegram_id").all();
+
 export function setPendingStep(db, telegramId, step) {
   db.prepare('UPDATE users SET pending_step = ? WHERE telegram_id = ?').run(step, telegramId);
 }

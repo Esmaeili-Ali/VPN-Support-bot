@@ -16,6 +16,7 @@ import {
   setPlanPrice,
   setServiceAvailable,
 } from '../repositories/catalog.js';
+import { countWaitingReceipts } from '../repositories/orders.js';
 import { getSetting, saveSetting } from '../repositories/settings.js';
 import { setPendingStep } from '../repositories/users.js';
 import { formatCardNumber, parseCardNumber } from '../utils/card.js';
@@ -42,7 +43,12 @@ export function createPanel(db) {
   // Screens return [text, keyboard].
 
   function panelScreen(ctx) {
-    const keyboard = new InlineKeyboard().text('سرویس‌ها و پلن‌ها', 'admin:services').row().text('کارت بانکی', 'admin:card');
+    const keyboard = new InlineKeyboard()
+      .text(`رسیدهای در انتظار (${countWaitingReceipts(db)})`, 'review:list')
+      .row()
+      .text('سرویس‌ها و پلن‌ها', 'admin:services')
+      .row()
+      .text('کارت بانکی', 'admin:card');
     if (ctx.user.role === 'owner') keyboard.row().text('تغییر متن خوش آمدگویی', 'admin:welcome');
     return ['پنل مدیریت:', keyboard];
   }

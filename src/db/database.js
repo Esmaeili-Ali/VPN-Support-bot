@@ -100,6 +100,29 @@ const migrations = [
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   ) STRICT;
   `,
+  `
+  ALTER TABLE orders ADD COLUMN receipt_file_id TEXT;
+  ALTER TABLE orders ADD COLUMN receipt_at TEXT;
+  ALTER TABLE orders ADD COLUMN reviewed_by INTEGER REFERENCES users (telegram_id);
+  ALTER TABLE orders ADD COLUMN reviewed_at TEXT;
+  ALTER TABLE orders ADD COLUMN reject_reason TEXT;
+  ALTER TABLE orders ADD COLUMN sold_url_id INTEGER REFERENCES sold_urls (id);
+  ALTER TABLE orders ADD COLUMN delivery_attempts INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE orders ADD COLUMN next_delivery_at TEXT;
+  ALTER TABLE orders ADD COLUMN delivered_at TEXT;
+
+  CREATE UNIQUE INDEX orders_sold_url_id ON orders (sold_url_id);
+  CREATE INDEX orders_user_id ON orders (user_id);
+  CREATE INDEX orders_status ON orders (status);
+
+  -- The copies of a receipt sent to staff, so all of them can show the decision.
+  CREATE TABLE receipt_messages (
+    order_id INTEGER NOT NULL REFERENCES orders (id),
+    chat_id INTEGER NOT NULL,
+    message_id INTEGER NOT NULL,
+    PRIMARY KEY (order_id, chat_id, message_id)
+  ) STRICT, WITHOUT ROWID;
+  `,
 ];
 
 export function openDatabase(path) {

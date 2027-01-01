@@ -3,6 +3,7 @@ import { loadConfig } from './config/env.js';
 import { openDatabase } from './db/database.js';
 import { expireOrders } from './jobs/expire-orders.js';
 import { makeOwner } from './repositories/users.js';
+import { announceMissedReceipts, deliverDueOrders } from './services/receipts.js';
 
 const { botToken, ownerId } = loadConfig();
 const db = openDatabase('data/bot.db');
@@ -18,8 +19,10 @@ const stop = () => bot.stop().catch((error) => {
 process.once('SIGINT', stop);
 process.once('SIGTERM', stop);
 
-// The deadline is stored with the order, so nothing is missed while the bot is off.
-setInterval(() => expireOrders(db, bot.api).catch(logError), 30_000).unref();
+// All due times are stored in the database, so nothing is missed while the bot is off.
+setInterval(() => {
+  for (const job of [expireOrders, announceMissedReceipts, deliverDueOrders]) job(db, bot.api).catch(logError);
+}, 30_000).unref();
 
 console.log('Connecting to Telegram...');
 await bot.start({ onStart: ({ username }) => console.log(`Bot @${username} is running`) });

@@ -252,7 +252,7 @@ export function createCustomers(db) {
   customers.command('help', async (ctx) => {
     const lines = ['/start نمایش منو', '/help راهنمای دستورها'];
     if (ctx.user.role !== 'customer') {
-      lines.push('/cancel لغو کار نیمه‌تمام', '/user 123456 مشخصات مشتری', '/ban 123456 مسدود کردن', '/unban 123456 رفع مسدودی');
+      lines.push('/cancel لغو کار نیمه‌تمام', '/stats آمار امروز', '/user 123456 مشخصات مشتری', '/ban 123456 مسدود کردن', '/unban 123456 رفع مسدودی');
     }
     await ctx.reply(`دستورها:\n\n${lines.map((line) => RLM + line).join('\n')}`);
   });

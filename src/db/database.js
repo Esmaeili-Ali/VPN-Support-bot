@@ -213,6 +213,9 @@ const migrations = [
     finished_at TEXT
   ) STRICT;
   `,
+  `
+  ALTER TABLE users ADD COLUMN personal_discount INTEGER NOT NULL DEFAULT 0 CHECK (personal_discount BETWEEN 0 AND 99);
+  `,
 ];
 
 export function openDatabase(path) {

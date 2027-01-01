@@ -53,3 +53,10 @@ export function addUrls(db, planId, urls) {
     )
     .run(planId, JSON.stringify(urls)).changes;
 }
+
+// Removes the oldest unsold URL of the plan and returns it, or undefined if there is none.
+// Call it inside a transaction that also saves the sale.
+export const takeUnsoldUrl = (db, planId) =>
+  db
+    .prepare('DELETE FROM unsold_urls WHERE id = (SELECT min(id) FROM unsold_urls WHERE plan_id = ?) RETURNING url')
+    .get(planId)?.url;

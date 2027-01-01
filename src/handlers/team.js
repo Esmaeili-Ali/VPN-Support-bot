@@ -12,9 +12,9 @@ import {
   setRole,
   setSalesmanLevel,
 } from '../repositories/users.js';
-import { reachedLevel, sendPromotion, userLabel } from '../services/promotions.js';
+import { reachedLevel, sendPromotion } from '../services/promotions.js';
 import { toLatinDigits } from '../utils/money.js';
-import { alert, answer, edit, RLM, send } from '../utils/telegram.js';
+import { alert, answer, edit, RLM, send, userLabel } from '../utils/telegram.js';
 
 const ASK_ID = 'آیدی عددی تلگرام کاربر را بفرستید. کاربر باید قبلا ربات را استارت کرده باشد.';
 const NOT_FOUND = 'کاربری با این آیدی پیدا نشد. باید یک بار ربات را استارت کرده باشد. آیدی را دوباره بفرستید.';

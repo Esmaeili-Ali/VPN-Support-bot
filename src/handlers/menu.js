@@ -45,7 +45,7 @@ export function createMenu(db) {
   menu.command('start', sendMenu);
   menu.command('cancel', (ctx) => ctx.reply(ctx.user.pending_step ? 'لغو شد.' : 'کاری برای لغو کردن نیست.'));
 
-  for (const button of [buttons.tutorial, buttons.support]) {
+  for (const button of [buttons.tutorial]) {
     onButton(menu, button, async (ctx) => {
       const text = 'این بخش به‌زودی فعال می‌شود.';
       if (ctx.callbackQuery) await alert(ctx, text);

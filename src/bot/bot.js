@@ -4,6 +4,7 @@ import { createMenu } from '../handlers/menu.js';
 import { createPanel } from '../handlers/panel.js';
 import { createReceipts } from '../handlers/receipts.js';
 import { createShop } from '../handlers/shop.js';
+import { createSupportChat, createSupportDesk } from '../handlers/support.js';
 import { createTeam } from '../handlers/team.js';
 import { registerUser, setPendingStep } from '../repositories/users.js';
 
@@ -39,8 +40,8 @@ export function createBot(token, db, salesmanLevels) {
     // A pending step only covers the very next action. Handlers still see it in ctx.user.
     if (ctx.user.pending_step) setPendingStep(db, ctx.from.id, null);
     await next();
-  }, createMenu(db), createAccount(db, salesmanLevels), createShop(db, salesmanLevels), createPanel(db),
-  createTeam(db, salesmanLevels), createReceipts(db));
+  }, createMenu(db), createSupportDesk(db), createAccount(db, salesmanLevels), createShop(db, salesmanLevels),
+  createPanel(db), createTeam(db, salesmanLevels), createSupportChat(db), createReceipts(db));
 
   return bot;
 }

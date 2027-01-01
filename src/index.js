@@ -5,6 +5,7 @@ import { expireOrders } from './jobs/expire-orders.js';
 import { makeOwner } from './repositories/users.js';
 import { proposePromotions } from './services/promotions.js';
 import { announceMissedReceipts, deliverDueOrders } from './services/receipts.js';
+import { releaseIdle, remindStaff } from './services/support.js';
 
 const { botToken, ownerId, salesmanLevels } = loadConfig();
 const db = openDatabase('data/bot.db');
@@ -22,7 +23,8 @@ process.once('SIGTERM', stop);
 
 // All due times are stored in the database, so nothing is missed while the bot is off.
 setInterval(() => {
-  for (const job of [expireOrders, announceMissedReceipts, deliverDueOrders, proposePromotions]) {
+  const jobs = [expireOrders, announceMissedReceipts, deliverDueOrders, proposePromotions, releaseIdle, remindStaff];
+  for (const job of jobs) {
     job(db, bot.api, salesmanLevels).catch(logError);
   }
 }, 30_000).unref();

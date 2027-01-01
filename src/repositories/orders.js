@@ -85,6 +85,11 @@ export const getOrder = (db, id) =>
     )
     .get(id);
 
+export function canSendReceipt(db, userId, sentAt) {
+  const order = getLatestOrder(db, userId);
+  return ['AWAITING_RECEIPT', 'EXPIRED'].includes(order?.status) && order.expires_at > sentAt.toISOString();
+}
+
 // Also takes back an expired order if the photo was sent before the deadline. Returns undefined if not accepted.
 export function acceptReceipt(db, userId, fileId, sentAt) {
   return db

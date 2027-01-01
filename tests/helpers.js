@@ -18,11 +18,12 @@ export function setup() {
   });
 
   let id = 0;
-  async function send(update) {
+  async function capture(work) {
     calls.length = 0;
-    await bot.handleUpdate({ update_id: ++id, ...update });
+    await work();
     return [...calls];
   }
+  const send = (update) => capture(() => bot.handleUpdate({ update_id: ++id, ...update }));
   const person = (userId) => ({ id: userId, is_bot: false, first_name: `User ${userId}` });
   const message = (userId, content, type = 'private') =>
     send({ message: { message_id: id, date: 0, chat: { id: userId, type }, from: person(userId), ...content } });
@@ -35,7 +36,7 @@ export function setup() {
         message: { message_id: 1, date: 0, chat: { id: userId, type: 'private' } },
       },
     });
-  return { db, message, command, press };
+  return { api: bot.api, capture, db, message, command, press };
 }
 
 export const labels = (keyboard) => keyboard.flat().map((button) => button.text);

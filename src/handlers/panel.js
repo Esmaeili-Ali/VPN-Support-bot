@@ -1,4 +1,5 @@
 import { Composer, InlineKeyboard } from 'grammy';
+import { audit } from '../repositories/audit.js';
 import {
   addPlan,
   addService,
@@ -15,7 +16,9 @@ import {
   setPlanPrice,
   setServiceAvailable,
 } from '../repositories/catalog.js';
+import { getSetting, saveSetting } from '../repositories/settings.js';
 import { setPendingStep } from '../repositories/users.js';
+import { formatCardNumber, parseCardNumber } from '../utils/card.js';
 import { formatPrice, parsePrice } from '../utils/money.js';
 import { alert, edit, RLM, send } from '../utils/telegram.js';
 import { buttons, onButton } from './menu.js';
@@ -39,9 +42,17 @@ export function createPanel(db) {
   // Screens return [text, keyboard].
 
   function panelScreen(ctx) {
-    const keyboard = new InlineKeyboard().text('سرویس‌ها و پلن‌ها', 'admin:services');
+    const keyboard = new InlineKeyboard().text('سرویس‌ها و پلن‌ها', 'admin:services').row().text('کارت بانکی', 'admin:card');
     if (ctx.user.role === 'owner') keyboard.row().text('تغییر متن خوش آمدگویی', 'admin:welcome');
     return ['پنل مدیریت:', keyboard];
+  }
+
+  function cardScreen(notice = '') {
+    const card = getSetting(db, 'card');
+    const text = card
+      ? `کارت فعلی:\n${formatCardNumber(card.number)}\nبه نام ${card.holder}`
+      : 'هنوز کارتی ثبت نشده است. تا وقتی کارت ثبت نشود، کسی نمی‌تواند خرید کند.';
+    return [notice + text, new InlineKeyboard().text('تغییر کارت', 'admin:edit_card').row().text('بازگشت', 'admin:panel')];
   }
 
   function servicesScreen(notice = '') {
@@ -138,6 +149,10 @@ export function createPanel(db) {
   onButton(staff, buttons.panel, (ctx) => send(ctx, ...panelScreen(ctx)));
   staff.callbackQuery('admin:panel', (ctx) => edit(ctx, ...panelScreen(ctx)));
   staff.callbackQuery('admin:services', (ctx) => edit(ctx, ...servicesScreen()));
+  staff.callbackQuery('admin:card', (ctx) => edit(ctx, ...cardScreen()));
+  staff.callbackQuery('admin:edit_card', (ctx) =>
+    ask(ctx, 'card', 'شماره کارت و نام صاحب کارت را در دو خط بفرستید.', 'admin:card'),
+  );
   staff.callbackQuery('admin:add_service', (ctx) =>
     ask(ctx, 'add_service', 'نام سرویس جدید را بفرستید.', 'admin:services'),
   );
@@ -181,6 +196,17 @@ export function createPanel(db) {
 
   // What to do with the text sent after a question. A plain string means: explain and ask again.
   const answers = {
+    card(text, _id, actorId) {
+      const [numberText, holder, ...rest] = text.trim().split(/\s*\n\s*/);
+      if (!holder || rest.length) return 'شماره کارت و نام صاحب کارت را در دو خط جدا بفرستید.';
+      const number = parseCardNumber(numberText);
+      if (!number) return 'شماره کارت درست نیست. 16 رقم کارت را دوباره بررسی کنید و بفرستید.';
+      if (!parseName(holder)) return BAD_NAME;
+      const old = getSetting(db, 'card');
+      audit(db, actorId, 'card', 'bank_card', old ? `${old.number} ${old.holder}` : null, `${number} ${holder}`);
+      saveSetting(db, 'card', { number, holder });
+      return cardScreen('کارت تغییر کرد.\n\n');
+    },
     add_service(text) {
       const name = parseName(text);
       if (!name) return BAD_NAME;
@@ -203,9 +229,10 @@ export function createPanel(db) {
       if (!name) return BAD_NAME;
       return renamePlan(db, id, name) ? planScreen(id, 'نام تغییر کرد.\n\n') : NAME_TAKEN;
     },
-    price(text, id) {
+    price(text, id, actorId) {
       const price = parsePrice(text);
       if (!price) return BAD_PRICE;
+      audit(db, actorId, 'price', `plan:${id}`, String(getPlan(db, id).price), String(price));
       setPlanPrice(db, id, price);
       return planScreen(id, 'قیمت تغییر کرد.\n\n');
     },
@@ -228,12 +255,16 @@ export function createPanel(db) {
     if (idText && !(onService ? getService : getPlan)(db, id)) return ctx.reply(GONE);
 
     const { text } = ctx.message;
-    const answer = !text || text.startsWith('/') ? 'فقط متن قابل قبول است. دوباره بفرستید.' : answers[action](text, id);
+    const answer =
+      !text || text.startsWith('/')
+        ? 'فقط متن قابل قبول است. دوباره بفرستید.'
+        : answers[action](text, id, ctx.from.id);
     if (typeof answer !== 'string') return send(ctx, ...answer);
 
     // Long URL lists arrive as several messages, so add_urls also keeps listening here.
     setPendingStep(db, ctx.from.id, ctx.user.pending_step);
-    const back = idText ? `admin:${onService ? 'service' : 'plan'}:${id}` : 'admin:services';
+    let back = action === 'card' ? 'admin:card' : 'admin:services';
+    if (idText) back = `admin:${onService ? 'service' : 'plan'}:${id}`;
     await send(ctx, answer, new InlineKeyboard().text('بازگشت', back));
   });
 
